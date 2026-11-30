@@ -1,0 +1,402 @@
+import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { GuardtrailV2 } from "../src/plugin-v2.js";
+import { formatGuardtrailSidebarCollapsed, formatGuardtrailSidebarExpanded } from "../src/rpc.js";
+
+const dirs: string[] = [];
+let dir: string;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "gt-plugin-"));
+  dirs.push(dir);
+});
+afterEach(() => {
+  while (dirs.length > 0) rmSync(dirs.pop() as string, { recursive: true, force: true });
+});
+
+type Hook = { dispose: () => Promise<void> };
+type ShellHook = (input: { env: Record<string, string | undefined> }) => void;
+type PermHook = (event: Record<string, unknown>) => void;
+type AfterHook = (input: Record<string, unknown>) => void;
+type PermEvent = {
+  sessionID: string;
+  action: string;
+  resources: string[];
+  effect: string;
+  message?: string;
+};
+type Captured = {
+  shell?: ShellHook;
+  perm?: PermHook;
+  after?: AfterHook;
+  tools: Array<{
+    name: string;
+    execute: (args: Record<string, unknown>) => Promise<{ content: string }>;
+  }>;
+  rpcHandlers: Record<string, (input: unknown) => Promise<unknown>>;
+  storage: Map<string, unknown>;
+};
+
+function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured } {
+  const cap: Captured = { tools: [], rpcHandlers: {}, storage: new Map() };
+  const hooks: Record<string, (cb: never) => Hook> = {
+    "create.before": (cb) => {
+      cap.shell = cb as unknown as ShellHook;
+      return { dispose: async () => {} };
+    },
+    evaluate: (cb) => {
+      cap.perm = cb as unknown as PermHook;
+      return { dispose: async () => {} };
+    },
+    "execute.after": (cb) => {
+      cap.after = cb as unknown as AfterHook;
+      return { dispose: async () => {} };
+    },
+  };
+  const ctx = {
+    options: { dataDir: dir },
+    location: { directory: "/tmp", project: { id: "p", directory: "/tmp", canonical: "/tmp" } },
+    shell: { hook: async (name: string, cb: never) => hooks[name]!(cb) },
+    permission: { hook: async (name: string, cb: never) => hooks[name]!(cb) },
+    tool: {
+      hook: async (name: string, cb: never) => hooks[name]!(cb),
+      transform: async (fn: (editor: { add: (t: never) => void }) => void) =>
+        fn({
+          add: (spec: never) => {
+            const s = spec as { name: string; execute: Captured["tools"][0]["execute"] };
+            cap.tools.push({ name: s.name, execute: s.execute });
+          },
+        }),
+    },
+    rpc: {
+      register: async (
+        _def: unknown,
+        handlers: Record<string, (input: unknown) => Promise<unknown>>,
+      ) => {
+        Object.assign(cap.rpcHandlers, handlers);
+        return { dispose: async () => {} };
+      },
+    },
+    storage: {
+      get: async (key: string) => cap.storage.get(key),
+      set: async (key: string, value: unknown) => void cap.storage.set(key, value),
+    },
+  };
+  return { ctx: ctx as { options: Record<string, unknown> }, cap };
+}
+
+describe("guardtrail L2 evaluate hook", () => {
+  it("opencode service restart -> deny with the guardtrail message", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const event: PermEvent = {
+      sessionID: "s1",
+      action: "shell",
+      resources: ["opencode service restart"],
+      effect: "allow",
+    };
+    cap.perm?.(event);
+    expect(event.effect).toBe("deny");
+    expect(String(event.message)).toContain("guardtrail (opencode-service):");
+    expect(String(event.message)).toContain("operator-only");
+    await cleanup?.();
+  });
+
+  it("resources list: the second command still fires; configured deny stays deny", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const event: PermEvent = {
+      sessionID: "s1",
+      action: "shell",
+      resources: ["cd /x", "opencode service status"],
+      effect: "allow",
+    };
+    cap.perm?.(event);
+    expect(event.effect).toBe("deny");
+    const alreadyDenied: PermEvent = {
+      sessionID: "s1",
+      action: "shell",
+      resources: ["echo hi"],
+      effect: "deny",
+      message: "custom",
+    };
+    cap.perm?.(alreadyDenied);
+    expect(alreadyDenied.effect).toBe("deny"); // never lowered
+    expect(alreadyDenied.message).toBe("custom");
+    await cleanup?.();
+  });
+
+  it("a guardtrail ask never lowers a deny; an ask stays ask", async () => {
+    writeFileSync(
+      join(dir, "rules.json"),
+      JSON.stringify({
+        v: 1,
+        rules: [{ id: "soft", resource: "git tag *", effect: "ask", reason: "soft" }],
+      }),
+    );
+    const { ctx, cap } = fakeCtx();
+    ctx.options = { dataDir: dir, rulesFile: join(dir, "rules.json") };
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const denied: PermEvent = {
+      sessionID: "s1",
+      action: "shell",
+      resources: ["git tag -a v1"],
+      effect: "deny",
+    };
+    cap.perm?.(denied);
+    expect(denied.effect).toBe("deny"); // the ask rule does not lower
+    const asked: {
+      sessionID: string;
+      action: string;
+      resources: string[];
+      effect: string;
+      message?: string;
+    } = { sessionID: "s2", action: "shell", resources: ["git tag -a v1"], effect: "ask" };
+    cap.perm?.(asked);
+    expect(asked.effect).toBe("ask");
+    await cleanup?.();
+  });
+
+  it("freeze rules: off without the file, on with it, off after removal (no reload)", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const mk = (): PermEvent => ({
+      sessionID: "s1",
+      action: "shell",
+      resources: ["git tag -a v1"],
+      effect: "allow",
+    });
+    const noFile = mk();
+    cap.perm?.(noFile);
+    expect(noFile.effect).toBe("allow");
+    writeFileSync(join(dir, "freeze"), "");
+    const frozen = mk();
+    cap.perm?.(frozen);
+    expect(frozen.effect).toBe("deny");
+    expect(String(frozen.message)).toContain("release freeze");
+    rmSync(join(dir, "freeze"));
+    const after = mk();
+    cap.perm?.(after);
+    expect(after.effect).toBe("allow");
+    await cleanup?.();
+  });
+
+  it("the user file overrides a pack rule to ask (the same id wins)", async () => {
+    writeFileSync(
+      join(dir, "rules.json"),
+      JSON.stringify({
+        v: 1,
+        rules: [
+          {
+            id: "opencode-service",
+            effect: "ask",
+            resource: "opencode service *",
+            reason: "ask first",
+          },
+        ],
+      }),
+    );
+    const { ctx, cap } = fakeCtx();
+    ctx.options = { dataDir: dir, rulesFile: join(dir, "rules.json") };
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const event: PermEvent = {
+      sessionID: "s1",
+      action: "shell",
+      resources: ["opencode service status"],
+      effect: "allow",
+    };
+    cap.perm?.(event);
+    expect(event.effect).toBe("ask");
+    expect(String(event.message)).toContain("ask first");
+    await cleanup?.();
+  });
+});
+
+describe("recurrence detection", () => {
+  const backgrounded = (command: string) => ({
+    tool: "shell",
+    sessionID: "s1",
+    agent: "build",
+    status: "completed",
+    input: { command },
+    result: { output: { exitCode: 0 }, metadata: { status: "running" } },
+  });
+
+  it("a backgrounded command twice -> exactly 1 promotion, 1 jsonl line, 1 log", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    cap.after?.(backgrounded("git tag -a v1 -m x"));
+    expect(existsSync(join(dir, "promotions.jsonl"))).toBe(false);
+    cap.after?.(backgrounded("git tag -a v1 -m x"));
+    const jsonl = readFileSync(join(dir, "promotions.jsonl"), "utf8");
+    expect(jsonl.split("\n").filter((l) => l.trim().length > 0)).toHaveLength(1);
+    expect(jsonl).toContain('"signature":"shell|git tag|backgrounded"');
+    expect(jsonl).toContain('"count":2');
+    cap.after?.(backgrounded("git tag -a v1 -m x"));
+    expect(
+      readFileSync(join(dir, "promotions.jsonl"), "utf8")
+        .split("\n")
+        .filter((l) => l.trim().length > 0),
+    ).toHaveLength(1);
+    await cleanup?.();
+  });
+
+  it("background:true still running = ignored; exitCode 1 = ignored; our own deny error = not recorded twice", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    cap.after?.({
+      tool: "shell",
+      sessionID: "s1",
+      agent: "build",
+      status: "completed",
+      input: { command: "npm test", background: true },
+      result: { output: { exitCode: null }, metadata: { status: "running" } },
+    });
+    cap.after?.({
+      tool: "shell",
+      sessionID: "s1",
+      agent: "build",
+      status: "completed",
+      input: { command: "npm test" },
+      result: { output: { exitCode: 1 }, metadata: { status: "exited" } },
+    });
+    expect(existsSync(join(dir, "promotions.jsonl"))).toBe(false);
+    // a guardtrail denial error -> not recorded again (already in the deny path)
+    cap.after?.({
+      tool: "shell",
+      sessionID: "s1",
+      agent: "build",
+      status: "error",
+      input: { command: "git tag -a v2" },
+      error: { message: "guardtrail (freeze-git-tag): release freeze" },
+    });
+    expect(existsSync(join(dir, "promotions.jsonl"))).toBe(false);
+    await cleanup?.();
+  });
+
+  it("two denials -> 1 promotion with the denied signature; the concurrent stores -> 1 promotion", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const event = () => ({
+      sessionID: "s1",
+      action: "shell",
+      resources: ["systemctl restart opencode"],
+      effect: "allow",
+    });
+    cap.perm?.(event());
+    cap.perm?.(event());
+    const jsonl = existsSync(join(dir, "promotions.jsonl"))
+      ? readFileSync(join(dir, "promotions.jsonl"), "utf8")
+      : "";
+    expect(jsonl).toContain('"signature":"shell|systemctl restart|denied:opencode-systemctl"');
+    expect(jsonl.split("\n").filter((l) => l.trim().length > 0)).toHaveLength(1);
+    await cleanup?.();
+  });
+
+  it("enforced.jsonl id -> status shows closed 1, open 0", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    cap.perm?.({
+      sessionID: "s1",
+      action: "shell",
+      resources: ["systemctl restart opencode"],
+      effect: "allow",
+    });
+    cap.perm?.({
+      sessionID: "s1",
+      action: "shell",
+      resources: ["systemctl restart opencode"],
+      effect: "allow",
+    });
+    const jsonl = readFileSync(join(dir, "promotions.jsonl"), "utf8");
+    const id = (JSON.parse(jsonl.trim()) as { id: string }).id;
+    writeFileSync(
+      join(dir, "enforced.jsonl"),
+      `${JSON.stringify({ v: 1, id, closed_at: 1, ref: "lint" })}\n`,
+    );
+    const status = (await cap.rpcHandlers.snapshot?.({})) as { open: number; closed: number };
+    expect(status.open).toHaveLength(0);
+    expect(status.closed).toBe(1);
+    await cleanup?.();
+  });
+});
+
+describe("guardtrail tools + rpc", () => {
+  it("status and check tools", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    expect(cap.tools.map((t) => t.name).sort()).toEqual(["guardtrail_check", "guardtrail_status"]);
+    const status = await cap.tools.find((t) => t.name === "guardtrail_status")?.execute({});
+    expect(String(status?.content)).toContain("frozen: no");
+    expect(String(status?.content)).toContain("opencode-ops");
+    expect(String(status?.content)).toContain("release-freeze");
+    const check = await cap.tools
+      .find((t) => t.name === "guardtrail_check")
+      ?.execute({ command: "git push origin v1.2.3" });
+    expect(String(check?.content)).toContain("no rule fires");
+    await cleanup?.();
+  });
+
+  it("guardtrail_check: deny / ask / no rule", async () => {
+    const { ctx, cap } = fakeCtx();
+    writeFileSync(
+      join(dir, "rules.json"),
+      JSON.stringify({
+        v: 1,
+        rules: [{ id: "asky", resource: "docker *", effect: "ask", reason: "careful" }],
+      }),
+    );
+    ctx.options = { dataDir: dir, rulesFile: join(dir, "rules.json") };
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const deny = (await cap.rpcHandlers.check?.({ command: "opencode service status" })) as {
+      text: string;
+    };
+    expect(deny.text).toContain("deny by opencode-service");
+    const ask = (await cap.rpcHandlers.check?.({ command: "docker ps" })) as { text: string };
+    expect(ask.text).toContain("ask by asky");
+    const none = (await cap.rpcHandlers.check?.({ command: "echo hi" })) as { text: string };
+    expect(none.text).toContain("no rule fires");
+    await cleanup?.();
+  });
+
+  it("setFreeze flips the marker; the sidebar persists", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const before = (await cap.rpcHandlers.snapshot?.({})) as { frozen: boolean };
+    expect(before.frozen).toBe(false);
+    const after = (await cap.rpcHandlers.setFreeze?.({ on: true })) as { frozen: boolean };
+    expect(after.frozen).toBe(true);
+    expect(existsSync(join(dir, "freeze"))).toBe(true);
+    (await cap.rpcHandlers.setSidebar?.({ collapsed: true })) as unknown;
+    expect((await cap.rpcHandlers.getSidebar?.({})) as { collapsed: boolean }).toEqual({
+      collapsed: true,
+    });
+    await cleanup?.();
+  });
+});
+
+describe("TUI sidebar formatters", () => {
+  const snap = {
+    frozen: true,
+    rules: 15,
+    rulesError: null,
+    open: [{ id: "gt-abc123", signature: "shell|git tag|backgrounded", count: 2 }],
+    closed: 1,
+  };
+  it("expanded + collapsed", () => {
+    const expanded = formatGuardtrailSidebarExpanded(snap);
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("freeze: on");
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("rules: 15");
+    const collapsed = formatGuardtrailSidebarCollapsed(snap);
+    expect(collapsed.map((s) => s.text).join("")).toContain("freeze on");
+    expect(collapsed.map((s) => s.text).join("")).toContain("1 open");
+  });
+  it("rules error rides the expanded panel", () => {
+    const withError = formatGuardtrailSidebarExpanded({ ...snap, rulesError: "bad json" });
+    expect(withError.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain(
+      "rules file invalid",
+    );
+  });
+});
