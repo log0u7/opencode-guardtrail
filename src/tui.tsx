@@ -124,8 +124,8 @@ export default Plugin.define({
         ...(variant !== undefined ? { variant } : {}),
       });
     };
-    const show = (body: JSX.Element | (() => JSX.Element)) => {
-      context.ui.dialog.show(typeof body === "function" ? body() : body);
+    const show = (body: () => JSX.Element) => {
+      context.ui.dialog.show(body);
     };
 
     const GT_USAGE =
