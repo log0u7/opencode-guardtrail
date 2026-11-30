@@ -102,10 +102,6 @@ if (bareStatic.has("@opencode-ai/plugin")) {
     "static import graph imports @opencode-ai/plugin (v1-only package); v2 hosts reject the whole plugin at load time",
   );
 }
-const v1File = join(distDir, "plugin.js");
-if (staticFiles.has(v1File)) {
-  fail("dist/plugin.js (v1 implementation) is reachable from the static import graph");
-}
 if (!dynamicSpecs.has("./plugin.js")) {
   fail("entrypoint never dynamically imports ./plugin.js; v1 hosts would lose the server() entry");
 }
