@@ -78,7 +78,8 @@
     "@vitest/coverage-v8": "^5.0.1",
     "lefthook": "2.2.0",
     "typescript": "7.0.2",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.0",
+    "solid-js": "^1.9.18"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

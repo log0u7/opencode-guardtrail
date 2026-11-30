@@ -13,13 +13,10 @@ importers:
         version: 0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10)
       '@opentui/solid':
         specifier: '>=0.5.0'
-        version: 0.9.9(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)
+        version: 0.9.9(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
       bonjour-service:
         specifier: ^1.3.0
         version: 1.4.4
-      solid-js:
-        specifier: '>=1.9.0'
-        version: 2.0.4
     devDependencies:
       '@babel/core':
         specifier: ^7.28.0
@@ -35,7 +32,7 @@ importers:
         version: 1.18.35
       '@opencode/plugin':
         specifier: 2.3.2
-        version: 2.3.2(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.9(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0(@opentelemetry/api@1.9.0))(solid-js@2.0.4)(vite@8.4.0(@types/node@24.19.4))
+        version: 2.3.2(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.9(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0(@opentelemetry/api@1.9.0))(solid-js@1.9.20)(vite@8.4.0(@types/node@24.19.4))
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.4
@@ -44,10 +41,13 @@ importers:
         version: 5.1.2(vitest@5.1.2)
       babel-preset-solid:
         specifier: ^1.9.12
-        version: 1.9.19(@babel/core@7.29.16)(solid-js@2.0.4)
+        version: 1.9.19(@babel/core@7.29.16)(solid-js@1.9.20)
       lefthook:
         specifier: 2.2.0
         version: 2.2.0
+      solid-js:
+        specifier: ^1.9.18
+        version: 1.9.20
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -901,10 +901,6 @@ packages:
     resolution: {integrity: sha512-75MeYpjdWRe8M5E3AW0O4Cx3UadweS+cwdXjwYGBW5h/gxxnbeZ877sLPX/ZJA9GVTlL/qG0dXP29JWFCD1Ayw==}
     engines: {node: '>=18.0.0'}
 
-  '@solidjs/signals@2.0.4':
-    resolution: {integrity: sha512-U/Z0DOsoJO18Wsw/5piSrJhtj85nMOOD/ldn8ZP+CCA5RVcu4GDheNTOECOZwxCS+l7BVIzIakToJC91Q6lMXQ==}
-    engines: {node: '>=22.12.0'}
-
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -1239,6 +1235,9 @@ packages:
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
+
+  csstype@3.2.4:
+    resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
   data-uri-to-buffer@4.0.1:
     resolution: {integrity: sha512-0R9ikRb668HB7QDxT1vkpuUBtqc53YyAwMwGeUFKRojY/NWKvdZ+9UYtRfGmhqNbRkTSVpMbmyhXipFFv2cb/A==}
@@ -1902,15 +1901,15 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  seroval-plugins@1.8.0:
-    resolution: {integrity: sha512-96vBb12rDvPPwdKUgWw1op3fGq8AVBFOr0IllbnM72yR5J9WWXF18cQ4g1XfDO7HCyh2dt70P3XdtyRayP8FWg==}
-    engines: {node: '>=20'}
+  seroval-plugins@1.6.12:
+    resolution: {integrity: sha512-+reiwp/lYxiyctSrdvX7OQ1YLrcbWYgBiZrhSFL+V43b0/DGRLNVSDyZINbQe+tWplPOI2fw2dPrdv6hcc09kQ==}
+    engines: {node: '>=10'}
     peerDependencies:
-      seroval: ^1.8.0
+      seroval: ^1.0
 
-  seroval@1.8.2:
-    resolution: {integrity: sha512-zmMxi/9MdLK1MKazLmIP6Rk39RuK0Xydd+QHeOYntS37olJeTjB3+nwVj4ce/ZWiZJeRhcO5htfxt0mUzQBscQ==}
-    engines: {node: '>=20'}
+  seroval@1.6.12:
+    resolution: {integrity: sha512-CqbIVfk/7GL3ITwZI55lcPbpQbjHZ2DD5cUj4iH7E9YsCfHNJV1mx7yNp86Z84w5IpmkZZS/2s5vPOWmVWSdQg==}
+    engines: {node: '>=10'}
 
   shebang-command@2.0.0:
     resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
@@ -1940,9 +1939,8 @@ packages:
     resolution: {integrity: sha512-2H/uQ7+SNP0hK16RorTak0mWrFoqo4AnAVGSUl2dT07obgWdWt9grml+VDl1LklgUOPWM4Abo0u86Cvp8vFjYw==}
     engines: {node: '>= 10.0.0', npm: '>= 3.0.0'}
 
-  solid-js@2.0.4:
-    resolution: {integrity: sha512-RaBVDtzYGgQEAcMa9QgyT8UdzOayFgXJ1w1/f8vz7aoeF5tQDZwrHLfM1PDTIuprb8RdMWFGZwwyKCXtXEUX0w==}
-    engines: {node: '>=22.12.0'}
+  solid-js@1.9.20:
+    resolution: {integrity: sha512-7zEbPxRU5/hHX8O/rYtQ34p/wq44w09gv0u4+myOW5Ode8unKhoG5FbcGlqRXKqqDuDW9yOJ1OXoHgUUl/1f3Q==}
 
   source-map-js@1.2.4:
     resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
@@ -2950,27 +2948,27 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@opencode/client@2.3.2(effect@4.1.0)(solid-js@2.0.4)':
+  '@opencode/client@2.3.2(effect@4.1.0)(solid-js@1.9.20)':
     dependencies:
       '@opencode/protocol': 2.3.2
       '@opencode/schema': 2.3.2
     optionalDependencies:
       effect: 4.1.0
-      solid-js: 2.0.4
+      solid-js: 1.9.20
 
-  '@opencode/plugin@2.3.2(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.9(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0(@opentelemetry/api@1.9.0))(solid-js@2.0.4)(vite@8.4.0(@types/node@24.19.4))':
+  '@opencode/plugin@2.3.2(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.9(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0(@opentelemetry/api@1.9.0))(solid-js@1.9.20)(vite@8.4.0(@types/node@24.19.4))':
     dependencies:
       '@ai-sdk/provider': 3.0.8
       '@opencode/ai': 2.3.2
-      '@opencode/client': 2.3.2(effect@4.1.0)(solid-js@2.0.4)
+      '@opencode/client': 2.3.2(effect@4.1.0)(solid-js@1.9.20)
       '@opencode/protocol': 2.3.2
       '@opencode/schema': 2.3.2
       '@opencode/util': 2.3.2(@opentelemetry/semantic-conventions@1.45.0)(redis@6.4.0(@opentelemetry/api@1.9.0))
       effect: 4.1.0
     optionalDependencies:
       '@opentui/core': 0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10)
-      '@opentui/solid': 0.9.9(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)
-      solid-js: 2.0.4
+      '@opentui/solid': 0.9.9(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
+      solid-js: 1.9.20
       vite: 8.4.0(@types/node@24.19.4)
     transitivePeerDependencies:
       - '@opentelemetry/sdk-trace-web'
@@ -3140,15 +3138,15 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@opentui/solid@0.9.9(solid-js@2.0.4)(typescript@7.0.2)(web-tree-sitter@0.25.10)':
+  '@opentui/solid@0.9.9(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/preset-typescript': 7.27.1(@babel/core@7.29.7)
       '@opentui/core': 0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10)
-      babel-preset-solid: 1.9.16(@babel/core@7.29.7)(solid-js@2.0.4)
+      babel-preset-solid: 1.9.16(@babel/core@7.29.7)(solid-js@1.9.20)
       entities: 7.0.1
       s-js: 0.4.9
-      solid-js: 2.0.4
+      solid-js: 1.9.20
     transitivePeerDependencies:
       - supports-color
       - typescript
@@ -3332,8 +3330,6 @@ snapshots:
       '@smithy/util-buffer-from': 4.5.2
       tslib: 2.9.1
 
-  '@solidjs/signals@2.0.4': {}
-
   '@standard-schema/spec@1.1.0': {}
 
   '@tufjs/canonical-json@2.0.0': {}
@@ -3491,19 +3487,19 @@ snapshots:
       html-entities: 2.3.3
       parse5: 7.3.0
 
-  babel-preset-solid@1.9.16(@babel/core@7.29.7)(solid-js@2.0.4):
+  babel-preset-solid@1.9.16(@babel/core@7.29.7)(solid-js@1.9.20):
     dependencies:
       '@babel/core': 7.29.7
       babel-plugin-jsx-dom-expressions: 0.40.14(@babel/core@7.29.7)
     optionalDependencies:
-      solid-js: 2.0.4
+      solid-js: 1.9.20
 
-  babel-preset-solid@1.9.19(@babel/core@7.29.16)(solid-js@2.0.4):
+  babel-preset-solid@1.9.19(@babel/core@7.29.16)(solid-js@1.9.20):
     dependencies:
       '@babel/core': 7.29.16
       babel-plugin-jsx-dom-expressions: 0.40.14(@babel/core@7.29.16)
     optionalDependencies:
-      solid-js: 2.0.4
+      solid-js: 1.9.20
 
   balanced-match@1.0.2: {}
 
@@ -3602,6 +3598,8 @@ snapshots:
       path-key: 3.1.1
       shebang-command: 2.0.0
       which: 2.0.2
+
+  csstype@3.2.4: {}
 
   data-uri-to-buffer@4.0.1: {}
 
@@ -4247,11 +4245,11 @@ snapshots:
 
   semver@7.8.6: {}
 
-  seroval-plugins@1.8.0(seroval@1.8.2):
+  seroval-plugins@1.6.12(seroval@1.6.12):
     dependencies:
-      seroval: 1.8.2
+      seroval: 1.6.12
 
-  seroval@1.8.2: {}
+  seroval@1.6.12: {}
 
   shebang-command@2.0.0:
     dependencies:
@@ -4287,11 +4285,11 @@ snapshots:
       ip-address: 10.7.7
       smart-buffer: 4.2.0
 
-  solid-js@2.0.4:
+  solid-js@1.9.20:
     dependencies:
-      '@solidjs/signals': 2.0.4
-      seroval: 1.8.2
-      seroval-plugins: 1.8.0(seroval@1.8.2)
+      csstype: 3.2.4
+      seroval: 1.6.12
+      seroval-plugins: 1.6.12(seroval@1.6.12)
 
   source-map-js@1.2.4: {}
 
