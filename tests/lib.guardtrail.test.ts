@@ -203,7 +203,6 @@ describe("contract files", () => {
     expect(readFileSync(join(dir, "enforced.jsonl"), "utf8")).toContain("gt-abc");
   });
 });
-<<<<<<< HEAD
 
 describe("parseOptions", () => {
   it("accepts valid options, rejects wrong types with the option named", async () => {
@@ -312,5 +311,3 @@ describe("the last uncovered branches", () => {
     expect(rs.status().rules).toBe(1);
   });
 });
-=======
->>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
