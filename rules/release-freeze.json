@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {
   "v": 1,
   "pack": "release-freeze",
@@ -82,3 +83,30 @@
     }
   ]
 }
+=======
+{ "v": 1, "pack": "release-freeze", "rules": [
+  { "id": "freeze-git-tag", "resource": "git tag *", "effect": "deny", "when": "freeze",
+    "except": ["git tag", "git tag -l*", "git tag --list*", "git tag -n*"],
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-push-tags", "resource": "git push *--tags*", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-push-follow", "resource": "git push *--follow-tags*", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-push-ref", "resource": "git push *refs/tags/*", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-push-version", "resource": "git push * v?.*", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-npm-publish", "resource": "npm publish *", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-pnpm-publish", "resource": "pnpm publish *", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-yarn-publish", "resource": "yarn publish *", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-npm-registry", "resource": "npm unpublish *", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-npm-dist-tag", "resource": "npm dist-tag *", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" },
+  { "id": "freeze-gh-release", "resource": "gh release create *", "effect": "deny", "when": "freeze",
+    "reason": "release freeze: tags, publishes and releases need Greg's explicit GO" }
+]}
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)

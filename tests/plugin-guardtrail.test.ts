@@ -1,7 +1,11 @@
 import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+<<<<<<< HEAD
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+=======
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
 
 import { GuardtrailV2 } from "../src/plugin-v2.js";
 import { formatGuardtrailSidebarCollapsed, formatGuardtrailSidebarExpanded } from "../src/rpc.js";
@@ -58,10 +62,17 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
   const ctx = {
     options: { dataDir: dir },
     location: { directory: "/tmp", project: { id: "p", directory: "/tmp", canonical: "/tmp" } },
+<<<<<<< HEAD
     shell: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     permission: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     tool: {
       hook: async (name: string, cb: never) => hooks[name]?.(cb),
+=======
+    shell: { hook: async (name: string, cb: never) => hooks[name]!(cb) },
+    permission: { hook: async (name: string, cb: never) => hooks[name]!(cb) },
+    tool: {
+      hook: async (name: string, cb: never) => hooks[name]!(cb),
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
       transform: async (fn: (editor: { add: (t: never) => void }) => void) =>
         fn({
           add: (spec: never) => {
@@ -400,6 +411,7 @@ describe("TUI sidebar formatters", () => {
     );
   });
 });
+<<<<<<< HEAD
 
 describe("the remaining hook + rpc surfaces (coverage)", () => {
   it("L1 shell hook: hardenEnv runs on the hook input", async () => {
@@ -480,3 +492,5 @@ describe("formatter branches (the overflow and closed lines)", () => {
     await cleanup?.();
   });
 });
+=======
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)

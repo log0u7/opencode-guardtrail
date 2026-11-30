@@ -20,7 +20,11 @@ export function escapeSegment(id: string): string {
       out += "__";
     } else {
       for (const unit of ch) {
+<<<<<<< HEAD
         out += `_${(unit.codePointAt(0) ?? 0).toString(16).padStart(4, "0")}`;
+=======
+        out += `_${unit.codePointAt(0)!.toString(16).padStart(4, "0")}`;
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
       }
     }
   }

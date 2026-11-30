@@ -61,6 +61,11 @@ export default Plugin.define({
   id: "@log0u7/opencode-guardtrail.tui",
   setup(context: Context) {
     const theme = context.theme;
+<<<<<<< HEAD
+=======
+    const icons = context.options?.icons !== false;
+
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
     const guardtrailRpc = context.client.rpc(GuardtrailRpc) as unknown as SidebarRpc;
     const [store, mutate] = createSidebarState(context.storage, guardtrailRpc);
     const [snapshot, setSnapshot] = createSignal<GuardtrailSnapshot | null>(null);
@@ -110,7 +115,15 @@ export default Plugin.define({
             </box>
           );
         }
+<<<<<<< HEAD
         return sidebarBody(theme, formatGuardtrailSidebarExpanded(snap), toggleCollapsed);
+=======
+        return sidebarBody(
+          theme,
+          formatGuardtrailSidebarExpanded(snap, { icons }),
+          toggleCollapsed,
+        );
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
       },
     });
 
@@ -125,7 +138,11 @@ export default Plugin.define({
       });
     };
     const show = (body: () => JSX.Element) => {
+<<<<<<< HEAD
       context.ui.dialog.show(body);
+=======
+      context.ui.dialog.show(body());
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
     };
 
     const GT_USAGE =
@@ -136,7 +153,11 @@ export default Plugin.define({
       const rest = args.trim().slice(sub.length).trim();
       if (sub === "" || sub === "status") {
         const snap = (await guardtrail.snapshot({})) as GuardtrailSnapshot;
+<<<<<<< HEAD
         const lines = formatGuardtrailSidebarExpanded(snap);
+=======
+        const lines = formatGuardtrailSidebarExpanded(snap, { icons: false });
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
         show(() => sectionDialog(theme, "guardtrail", lines));
         return;
       }
@@ -203,17 +224,25 @@ export default Plugin.define({
             "guardtrail /guardtrail shows the status. Subcommands: promotions, rules, check <command>, freeze on|off, toggle",
           slash: { name: "guardtrail", arguments: true },
           palette: true,
+<<<<<<< HEAD
           run: async (input?: string) => {
             await handleCommand(input ?? "");
           },
+=======
+          execute: (args: string) => void handleCommand(args ?? ""),
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
         },
         {
           id: "guardtrail.toggleSidebar",
           title: "Toggle guardtrail sidebar",
           description: "Collapse or expand the guardtrail sidebar",
+<<<<<<< HEAD
           run: async () => {
             toggleCollapsed();
           },
+=======
+          execute: () => toggleCollapsed(),
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
         },
       ],
     }));

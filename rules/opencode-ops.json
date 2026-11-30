@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {
   "v": 1,
   "pack": "opencode-ops",
@@ -28,3 +29,15 @@
     }
   ]
 }
+=======
+{ "v": 1, "pack": "opencode-ops", "rules": [
+  { "id": "opencode-service", "resource": "opencode service *", "effect": "deny",
+    "reason": "the opencode server is operator-only (Greg): never start, stop, restart or kill it" },
+  { "id": "opencode-systemctl", "resource": "systemctl *opencode*", "effect": "deny",
+    "reason": "the opencode server is operator-only (Greg): never start, stop, restart or kill it" },
+  { "id": "opencode-kill", "resource": "pkill *opencode*", "effect": "deny",
+    "reason": "the opencode server is operator-only (Greg): never start, stop, restart or kill it" },
+  { "id": "opencode-killall", "resource": "killall *opencode*", "effect": "deny",
+    "reason": "the opencode server is operator-only (Greg): never start, stop, restart or kill it" }
+]}
+>>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
