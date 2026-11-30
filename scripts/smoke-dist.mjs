@@ -167,10 +167,28 @@ try {
     const rule = rulesMod.decide(
       "shell",
       ["opencode service status"],
-      rulesMod.compose([{ source: "smoke", rules: rulesMod.validate({ rules: [{ id: "s", resource: "opencode service *", effect: "deny", reason: "operator-only" }] }, "smoke") }]),
+      rulesMod.compose([
+        {
+          source: "smoke",
+          rules: rulesMod.validate(
+            {
+              rules: [
+                {
+                  id: "s",
+                  resource: "opencode service *",
+                  effect: "deny",
+                  reason: "operator-only",
+                },
+              ],
+            },
+            "smoke",
+          ),
+        },
+      ]),
       false,
     );
-    if (rule === null || rule.effect !== "deny") fail("decide returned no deny for opencode service");
+    if (rule === null || rule.effect !== "deny")
+      fail("decide returned no deny for opencode service");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
