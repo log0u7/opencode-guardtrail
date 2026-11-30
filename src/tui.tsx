@@ -124,8 +124,8 @@ export default Plugin.define({
         ...(variant !== undefined ? { variant } : {}),
       });
     };
-    const show = (body: () => JSX.Element) => {
-      context.ui.dialog.show(body());
+    const show = (body: JSX.Element | (() => JSX.Element)) => {
+      context.ui.dialog.show(typeof body === "function" ? body() : body);
     };
 
     const GT_USAGE =
@@ -136,7 +136,7 @@ export default Plugin.define({
       const rest = args.trim().slice(sub.length).trim();
       if (sub === "" || sub === "status") {
         const snap = (await guardtrail.snapshot({})) as GuardtrailSnapshot;
-        const lines = formatGuardtrailSidebarExpanded(snap, { icons: false });
+        const lines = formatGuardtrailSidebarExpanded(snap);
         show(() => sectionDialog(theme, "guardtrail", lines));
         return;
       }
@@ -203,13 +203,17 @@ export default Plugin.define({
             "guardtrail /guardtrail shows the status. Subcommands: promotions, rules, check <command>, freeze on|off, toggle",
           slash: { name: "guardtrail", arguments: true },
           palette: true,
-          execute: (args: string) => void handleCommand(args ?? ""),
+          run: async (input?: string) => {
+            await handleCommand(input ?? "");
+          },
         },
         {
           id: "guardtrail.toggleSidebar",
           title: "Toggle guardtrail sidebar",
           description: "Collapse or expand the guardtrail sidebar",
-          execute: () => toggleCollapsed(),
+          run: async () => {
+            toggleCollapsed();
+          },
         },
       ],
     }));
