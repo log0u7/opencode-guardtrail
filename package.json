@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.28.0",
-    "@babel/preset-typescript": "^7.27.1",
+    "@babel/preset-typescript": "^8.0.7",
     "@biomejs/biome": "2.5.15",
     "babel-preset-solid": "^1.9.12",
     "@opencode-ai/sdk": "1.18.35",
