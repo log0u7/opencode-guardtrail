@@ -20,7 +20,7 @@ export function escapeSegment(id: string): string {
       out += "__";
     } else {
       for (const unit of ch) {
-        out += `_${unit.codePointAt(0)!.toString(16).padStart(4, "0")}`;
+        out += `_${(unit.codePointAt(0) ?? 0).toString(16).padStart(4, "0")}`;
       }
     }
   }

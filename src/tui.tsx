@@ -61,8 +61,6 @@ export default Plugin.define({
   id: "@log0u7/opencode-guardtrail.tui",
   setup(context: Context) {
     const theme = context.theme;
-    const icons = context.options?.icons !== false;
-
     const guardtrailRpc = context.client.rpc(GuardtrailRpc) as unknown as SidebarRpc;
     const [store, mutate] = createSidebarState(context.storage, guardtrailRpc);
     const [snapshot, setSnapshot] = createSignal<GuardtrailSnapshot | null>(null);
@@ -112,11 +110,7 @@ export default Plugin.define({
             </box>
           );
         }
-        return sidebarBody(
-          theme,
-          formatGuardtrailSidebarExpanded(snap, { icons }),
-          toggleCollapsed,
-        );
+        return sidebarBody(theme, formatGuardtrailSidebarExpanded(snap), toggleCollapsed);
       },
     });
 

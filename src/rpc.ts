@@ -114,10 +114,7 @@ export type SidebarTone = "entity" | "qualifier" | "value" | "alert";
 
 export type SidebarSegment = { text: string; tone: SidebarTone };
 
-export function formatGuardtrailSidebarExpanded(
-  s: GuardtrailSnapshot,
-  opts?: { icons?: boolean },
-): SidebarSegment[][] {
+export function formatGuardtrailSidebarExpanded(s: GuardtrailSnapshot): SidebarSegment[][] {
   const lines: SidebarSegment[][] = [[{ text: "▼ guardtrail", tone: "entity" }]];
   lines.push([
     { text: "  ", tone: "qualifier" },

@@ -10,7 +10,6 @@ import { record, listPromotions, openStore, type StoreDb } from "./lib/store.js"
 import { decide, ruleMessage, RULE_MESSAGE_RE, STRENGTH, type Rule } from "./lib/rules.js";
 import { hardenEnv } from "./lib/env.js";
 import { defaultDataDir, parseOptions } from "./options.js";
-import type { GuardtrailOptions } from "./types.js";
 import { pluginWarn, storeLogDir } from "./lib/plugin-log.js";
 import { GuardtrailRpc } from "./rpc.js";
 

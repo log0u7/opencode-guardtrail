@@ -2,7 +2,6 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compose, validate, type Rule, type RuleInput } from "./rules.js";
-import { pluginWarn, storeLogDir } from "./plugin-log.js";
 
 export type RulesetOptions = {
   packs: string[];

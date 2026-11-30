@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { GuardtrailV2 } from "../src/plugin-v2.js";
 import { formatGuardtrailSidebarCollapsed, formatGuardtrailSidebarExpanded } from "../src/rpc.js";
@@ -58,10 +58,10 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
   const ctx = {
     options: { dataDir: dir },
     location: { directory: "/tmp", project: { id: "p", directory: "/tmp", canonical: "/tmp" } },
-    shell: { hook: async (name: string, cb: never) => hooks[name]!(cb) },
-    permission: { hook: async (name: string, cb: never) => hooks[name]!(cb) },
+    shell: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
+    permission: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     tool: {
-      hook: async (name: string, cb: never) => hooks[name]!(cb),
+      hook: async (name: string, cb: never) => hooks[name]?.(cb),
       transform: async (fn: (editor: { add: (t: never) => void }) => void) =>
         fn({
           add: (spec: never) => {
