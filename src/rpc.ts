@@ -114,14 +114,7 @@ export type SidebarTone = "entity" | "qualifier" | "value" | "alert";
 
 export type SidebarSegment = { text: string; tone: SidebarTone };
 
-<<<<<<< HEAD
 export function formatGuardtrailSidebarExpanded(s: GuardtrailSnapshot): SidebarSegment[][] {
-=======
-export function formatGuardtrailSidebarExpanded(
-  s: GuardtrailSnapshot,
-  opts?: { icons?: boolean },
-): SidebarSegment[][] {
->>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
   const lines: SidebarSegment[][] = [[{ text: "▼ guardtrail", tone: "entity" }]];
   lines.push([
     { text: "  ", tone: "qualifier" },

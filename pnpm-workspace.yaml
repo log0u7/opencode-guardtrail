@@ -3,5 +3,7 @@ allowBuilds:
   lefthook: true
 =======
   lefthook: set this to true or false
+onlyBuiltDependencies:
+  - lefthook
 verifyDepsBeforeRun: false
 >>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)

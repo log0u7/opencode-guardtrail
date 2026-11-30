@@ -2,10 +2,6 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compose, validate, type Rule, type RuleInput } from "./rules.js";
-<<<<<<< HEAD
-=======
-import { pluginWarn, storeLogDir } from "./plugin-log.js";
->>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
 
 export type RulesetOptions = {
   packs: string[];

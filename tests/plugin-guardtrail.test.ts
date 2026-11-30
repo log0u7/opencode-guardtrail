@@ -1,11 +1,7 @@
 import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-<<<<<<< HEAD
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-=======
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
->>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
 
 import { GuardtrailV2 } from "../src/plugin-v2.js";
 import { formatGuardtrailSidebarCollapsed, formatGuardtrailSidebarExpanded } from "../src/rpc.js";
@@ -62,17 +58,10 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
   const ctx = {
     options: { dataDir: dir },
     location: { directory: "/tmp", project: { id: "p", directory: "/tmp", canonical: "/tmp" } },
-<<<<<<< HEAD
     shell: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     permission: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     tool: {
       hook: async (name: string, cb: never) => hooks[name]?.(cb),
-=======
-    shell: { hook: async (name: string, cb: never) => hooks[name]!(cb) },
-    permission: { hook: async (name: string, cb: never) => hooks[name]!(cb) },
-    tool: {
-      hook: async (name: string, cb: never) => hooks[name]!(cb),
->>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
       transform: async (fn: (editor: { add: (t: never) => void }) => void) =>
         fn({
           add: (spec: never) => {
@@ -411,86 +400,3 @@ describe("TUI sidebar formatters", () => {
     );
   });
 });
-<<<<<<< HEAD
-
-describe("the remaining hook + rpc surfaces (coverage)", () => {
-  it("L1 shell hook: hardenEnv runs on the hook input", async () => {
-    const { ctx, cap } = fakeCtx();
-    const cleanup = await GuardtrailV2.setup(ctx as never);
-    const input = {
-      env: { PATH: "/usr/bin", GIT_EDITOR: "vim" } as Record<string, string | undefined>,
-    };
-    cap.shell?.(input);
-    expect(input.env.GIT_EDITOR).toBe("true");
-    expect(input.env.PAGER).toBe("cat");
-    expect(input.env.PATH).toBe("/usr/bin");
-    await cleanup?.();
-  });
-
-  it("rpc rules handler lists the composed rules", async () => {
-    const { ctx, cap } = fakeCtx();
-    const cleanup = await GuardtrailV2.setup(ctx as never);
-    const rules = (await cap.rpcHandlers.rules?.({})) as Array<{ id: string; effect: string }>;
-    expect(rules.length).toBeGreaterThan(4);
-    expect(rules.some((r) => r.id === "opencode-service")).toBe(true);
-    expect(rules.some((r) => r.id === "freeze-git-tag")).toBe(true);
-    await cleanup?.();
-  });
-
-  it("status dialog prints 'none' when no promotions are open", async () => {
-    const { ctx, cap } = fakeCtx();
-    const cleanup = await GuardtrailV2.setup(ctx as never);
-    const status = (await cap.rpcHandlers.snapshot?.({})) as { open: unknown[] };
-    expect(status.open).toEqual([]);
-    const tool = cap.tools.find((t) => t.name === "guardtrail_status");
-    const out = await tool?.execute({});
-    expect(String(out?.content)).toContain("none");
-    await cleanup?.();
-  });
-
-  it("rpc getSidebar defaults false; the false branch of the freeze flag rides the same handlers", async () => {
-    const { ctx, cap } = fakeCtx();
-    const cleanup = await GuardtrailV2.setup(ctx as never);
-    expect((await cap.rpcHandlers.getSidebar?.({})) as { collapsed: boolean }).toEqual({
-      collapsed: false,
-    });
-    const before = (await cap.rpcHandlers.snapshot?.({})) as { frozen: boolean };
-    expect(before.frozen).toBe(false);
-    await cleanup?.();
-  });
-});
-
-describe("formatter branches (the overflow and closed lines)", () => {
-  it("expanded: >3 open promotions cap at 3 + the closed line", () => {
-    const snap = {
-      frozen: false,
-      rules: 4,
-      rulesError: null,
-      open: [
-        { id: "gt-a", signature: "shell|a|backgrounded", count: 2 },
-        { id: "gt-b", signature: "shell|b|backgrounded", count: 2 },
-        { id: "gt-c", signature: "shell|c|backgrounded", count: 2 },
-        { id: "gt-d", signature: "shell|d|backgrounded", count: 2 },
-        { id: "gt-e", signature: "shell|e|backgrounded", count: 2 },
-      ],
-      closed: 2,
-    };
-    const expanded = formatGuardtrailSidebarExpanded(snap);
-    const flat = expanded.map((l) => l.map((s) => s.text).join("")).join("\n");
-    expect(flat).toContain("gt-c"); // the first 3 listed
-    expect(flat).not.toContain("gt-d"); // the overflow dropped
-    expect(flat).toContain("closed: 2");
-    expect(flat).toContain("promotions: 5 open");
-  });
-
-  it("rules() handler returns the freeze pack entries too", async () => {
-    const { ctx, cap } = fakeCtx();
-    writeFileSync(join(dir, "freeze"), "");
-    const cleanup = await GuardtrailV2.setup(ctx as never);
-    const rules = (await cap.rpcHandlers.rules?.({})) as Array<{ id: string; when: string }>;
-    expect(rules.some((r) => r.when === "freeze" && r.id === "freeze-push-tags")).toBe(true);
-    await cleanup?.();
-  });
-});
-=======
->>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)

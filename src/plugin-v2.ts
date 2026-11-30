@@ -10,10 +10,6 @@ import { record, listPromotions, openStore, type StoreDb } from "./lib/store.js"
 import { decide, ruleMessage, RULE_MESSAGE_RE, STRENGTH, type Rule } from "./lib/rules.js";
 import { hardenEnv } from "./lib/env.js";
 import { defaultDataDir, parseOptions } from "./options.js";
-<<<<<<< HEAD
-=======
-import type { GuardtrailOptions } from "./types.js";
->>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
 import { pluginWarn, storeLogDir } from "./lib/plugin-log.js";
 import { GuardtrailRpc } from "./rpc.js";
 
@@ -35,11 +31,7 @@ export const GuardtrailV2 = Plugin.define({
       db ??= openStore(join(dataDir, "guardtrail.db"));
       return db;
     };
-<<<<<<< HEAD
-    const packs = o.packs ?? ["opencode-ops", "release-freeze", "tty-hang"];
-=======
     const packs = o.packs ?? ["opencode-ops", "release-freeze"];
->>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
     const rulesFile =
       o.rulesFile ??
       join(
