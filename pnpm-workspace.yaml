@@ -1,5 +1,6 @@
 allowBuilds:
 <<<<<<< HEAD
+<<<<<<< HEAD
   lefthook: true
 =======
   lefthook: set this to true or false
@@ -7,3 +8,6 @@ onlyBuiltDependencies:
   - lefthook
 verifyDepsBeforeRun: false
 >>>>>>> 57a38d2 (feat: guardtrail v0.1.0 - L1 env hardening, L2 rules (packs + user file + inline, hot reload, fail-safe), recurrence detection, TUI sidebar)
+=======
+  lefthook: true
+>>>>>>> 7c2d9eb (fix: the pnpm 11 build approval = allowBuilds (onlyBuiltDependencies was REMOVED in v11; strictDepBuilds defaults true = ERR_PNPM_IGNORED_BUILDS fatal))
