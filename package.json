@@ -1,0 +1,83 @@
+{
+  "name": "@log0u7/opencode-guardtrail",
+  "version": "0.1.0",
+  "description": "Guardrails for OpenCode agents: environment hardening, user-editable rules, recurrence detection. Controls, not prompts.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/log0u7/opencode-guardtrail.git"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tui": {
+      "types": "./dist/tui.d.ts",
+      "default": "./dist/tui.js"
+    }
+  },
+  "oc-plugin": [
+    "server",
+    "tui"
+  ],
+  "peerDependencies": {
+    "@opencode/plugin": "^2.0.26",
+    "@opentui/core": ">=0.5.0",
+    "@opentui/solid": ">=0.5.0",
+    "solid-js": ">=1.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@opencode/plugin": {
+      "optional": true
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "rules"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/prepare-tui-dist.mjs",
+    "build:check": "pnpm run build && pnpm pack --dry-run",
+    "check": "biome check .",
+    "format": "biome format --write .",
+    "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "smoke:dist": "pnpm run build && node scripts/smoke-dist.mjs",
+    "verify": "pnpm run check && pnpm run typecheck && pnpm run typecheck:tests && pnpm run test && pnpm run smoke:dist",
+    "prepare": "lefthook install"
+  },
+  "packageManager": "pnpm@11.0.0",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "bonjour-service": "^1.3.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.0",
+    "@babel/preset-typescript": "^7.27.1",
+    "@biomejs/biome": "2.5.15",
+    "babel-preset-solid": "^1.9.12",
+    "@opencode-ai/sdk": "1.18.35",
+    "@opencode/plugin": "2.3.2",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^5.0.1",
+    "lefthook": "2.2.0",
+    "typescript": "7.0.2",
+    "vitest": "^5.0.0"
+  }
+}
