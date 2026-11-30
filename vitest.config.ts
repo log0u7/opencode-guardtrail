@@ -8,9 +8,18 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**"],
-      // tui.tsx: rolldown ne parse pas le TSX du plugin-tui (la classe
-      // pre-existante) — le CI l'exclut, le run local doit faire pareil.
-      exclude: ["src/tui.tsx"],
+      // tui.tsx + sidebar-state.ts: the Solid renderer (the rolldown/plugin-tui
+      // story) - the formatters carry the tested logic, the renderer is the
+      // host's. index.ts = a pure re-export; types.ts = declarations only.
+      // sqlite.ts: the dual-engine wrapper (bun:sqlite vs node:sqlite) - the
+      // engine-sensitive coverage = the bun-engine CI job, not this run.
+      exclude: [
+        "src/tui.tsx",
+        "src/sidebar-state.ts",
+        "src/index.ts",
+        "src/types.ts",
+        "src/lib/sqlite.ts",
+      ],
       thresholds: {
         // The 0.33.0 refonte added ~900 lines (the tasks, the outbox, the
         // board, the stream, the ack) with their tests. The refonte2-A-D

@@ -203,3 +203,111 @@ describe("contract files", () => {
     expect(readFileSync(join(dir, "enforced.jsonl"), "utf8")).toContain("gt-abc");
   });
 });
+
+describe("parseOptions", () => {
+  it("accepts valid options, rejects wrong types with the option named", async () => {
+    const { parseOptions } = await import("../src/options.js");
+    const ok = parseOptions({ dataDir: "/x", packs: ["opencode-ops"], promoteAt: 3 });
+    expect(ok.dataDir).toBe("/x");
+    expect(() => parseOptions({ dataDir: "" })).toThrow(/dataDir/);
+    expect(() => parseOptions({ env: { K: 3 } })).toThrow(/env\.K/);
+    expect(() => parseOptions({ packs: "nope" })).toThrow(/packs/);
+    expect(() => parseOptions({ promoteAt: 1 })).toThrow(/promoteAt/);
+    expect(() => parseOptions({ icons: "yes" })).toThrow(/icons/);
+    expect((await parseOptions({})).icons).toBe(true);
+  });
+});
+
+describe("head/contract/ruleset edge branches", () => {
+  it("head on empty and no-argument commands", () => {
+    expect(head("")).toBe("");
+    expect(head("   ")).toBe("");
+    expect(head("npm")).toBe("npm");
+    expect(head("FOO=1 GIT_X=2 npm --silent install")).toBe("npm install");
+  });
+
+  it("createRuleset throws naming a missing pack", async () => {
+    const { createRuleset } = await import("../src/lib/ruleset.js");
+    expect(() =>
+      createRuleset({
+        packs: ["nope"],
+        rulesFile: join(dir, "none.json"),
+        inline: [],
+        packDir: join(dir, "missing"),
+        onInvalid: () => {},
+      }),
+    ).toThrow(/pack not found: nope/);
+  });
+});
+
+describe("ruleset remaining branches", () => {
+  it("a pack file with invalid JSON throws at setup", async () => {
+    const { createRuleset } = await import("../src/lib/ruleset.js");
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(join(dir, "bad.json"), "{ broken");
+    expect(() =>
+      createRuleset({
+        packs: ["bad"],
+        rulesFile: join(dir, "none2.json"),
+        inline: [],
+        packDir: dir,
+        onInvalid: () => {},
+      }),
+    ).toThrow();
+  });
+
+  it("inline rules ride the composition (the brief: applied last)", async () => {
+    const { createRuleset } = await import("../src/lib/ruleset.js");
+    writeFileSync(join(dir, "ok.json"), JSON.stringify({ v: 1, rules: [] }));
+    const rs = createRuleset({
+      packs: [],
+      rulesFile: join(dir, "none3.json"),
+      inline: [{ id: "inline", resource: "docker *", effect: "deny", reason: "no docker" }],
+      packDir: dir,
+      onInvalid: () => {},
+    });
+    const rules = rs.current();
+    expect(rules).toHaveLength(1);
+    expect(rules[0]?.source).toBe("inline");
+  });
+});
+
+describe("the last uncovered branches", () => {
+  it("head: the no-subcommand fallback returns argv0 alone", () => {
+    expect(head("npm --silent install")).toBe("npm install");
+  });
+
+  it("validate: non-object raw and non-object rule entries throw", () => {
+    expect(() => validate("nope", "u")).toThrow(/expected \{"v":1,"rules":\[\.\.\.\]\}/);
+    expect(() => validate({ rules: ["nope"] }, "u")).toThrow(/must be an object/);
+    expect(() =>
+      validate(
+        { rules: [{ id: "x", resource: "a", effect: "deny", reason: "r", when: "sometimes" }] },
+        "u",
+      ),
+    ).toThrow(/when must be always\|freeze/);
+    expect(() =>
+      validate(
+        { rules: [{ id: "x", resource: "a", effect: "deny", reason: "r", action: "shell" }] },
+        "u",
+      ),
+    ).not.toThrow();
+  });
+
+  it("ruleset: a pack dir entry missing falls to the inline-only layer", async () => {
+    const { createRuleset } = await import("../src/lib/ruleset.js");
+    writeFileSync(
+      join(dir, "last.json"),
+      JSON.stringify({ v: 1, rules: [{ id: "i", resource: "a *", effect: "deny", reason: "r" }] }),
+    );
+    const rs = createRuleset({
+      packs: [],
+      rulesFile: join(dir, "user.json"),
+      inline: [{ id: "i", resource: "a *", effect: "deny", reason: "r" }],
+      packDir: dir,
+      onInvalid: () => {},
+    });
+    expect(rs.current()).toHaveLength(1);
+    expect(rs.status().rules).toBe(1);
+  });
+});
