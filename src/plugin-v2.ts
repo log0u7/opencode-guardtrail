@@ -31,7 +31,7 @@ export const GuardtrailV2 = Plugin.define({
       db ??= openStore(join(dataDir, "guardtrail.db"));
       return db;
     };
-    const packs = o.packs ?? ["opencode-ops", "release-freeze"];
+    const packs = o.packs ?? ["opencode-ops", "release-freeze", "tty-hang"];
     const rulesFile =
       o.rulesFile ??
       join(
