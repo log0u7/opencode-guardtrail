@@ -44,11 +44,14 @@ function toneFg(theme: Theme, tone: SidebarTone): string {
   const palette = theme as {
     warning?: { base?: string };
     error?: { base?: string };
-    text: { base: string };
+    text: { base: string; muted: string };
   };
   if (tone === "alert") return palette.warning?.base ?? palette.error?.base ?? palette.text.base;
   if (tone === "entity")
     return (palette as { entity?: { base?: string } }).entity?.base ?? palette.text.base;
+  // The mesh/memory tier: the value tone renders muted so the qualifier
+  // (the count) stands out - the label never rides the same density.
+  if (tone === "value") return palette.text.muted ?? palette.text.base;
   return palette.text.base;
 }
 
