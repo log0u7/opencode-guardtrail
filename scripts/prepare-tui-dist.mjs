@@ -14,6 +14,13 @@ const distJsxPath = path.join(rootDir, "dist", "tui.jsx");
 const distJsxMapPath = path.join(rootDir, "dist", "tui.jsx.map");
 
 await fs.copyFile(sourcePath, distSourcePath);
+
+// The rules packs ride the dist: the runtime packDir resolves from the
+// compiled file (dist/lib -> .. = dist/rules), so a fresh clone without
+// this copy delivers 2 packs/15 rules instead of 5/49 (the ricinus bug).
+await fs.cp(path.join(rootDir, "rules"), path.join(rootDir, "dist", "rules"), {
+  recursive: true,
+});
 const source = await fs.readFile(sourcePath, "utf8");
 const transformed = await babel.transformAsync(source, {
   filename: sourcePath,
