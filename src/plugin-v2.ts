@@ -44,12 +44,12 @@ export const GuardtrailV2 = Plugin.define({
       rulesFile,
       inline: o.rules ?? [],
       packDir: join(dirname(fileURLToPath(import.meta.url)), "..", "rules"),
-      onInvalid: (m) => pluginWarn(storeLogDir(dataDir), `rules file invalid: ${m}`),
+      onInvalid: (m) => pluginWarn(dataDir, `rules file invalid: ${m}`),
     });
     const promote = (p: ReturnType<typeof record>) => {
       if (!p) return;
       appendPromotion(dataDir, p);
-      pluginWarn(storeLogDir(opts.dataDir), `promotion ${p.id}: ${p.signature} x${p.count}`);
+      pluginWarn(dataDir, `promotion ${p.id}: ${p.signature} x${p.count}`);
     };
 
     // ---- L1: environment hardening -----------------------------------------
@@ -84,6 +84,13 @@ export const GuardtrailV2 = Plugin.define({
     });
 
     // ---- Detection: non-rule failures worth promoting ----------------------
+    // The detach hint (0.1.x): the FIRST time a foreground task overruns
+    // longTaskMs (OpenCode moved it to background), guide the agent to
+    // nohup/tmux/background: true BEFORE the recurrence turns into a
+    // promotion. Zero tokens: plugin.log only. The 2nd occurrence of the
+    // same signature = the promotion (the single-flight record below).
+    const longTaskMs = o.longTaskMs ?? 300_000;
+    const detachHinted = new Set<string>();
     const after = await ctx.tool.hook("execute.after", (i) => {
       if (i.tool !== "shell") return;
       const input = i.input as { command?: unknown; background?: unknown };
@@ -93,6 +100,14 @@ export const GuardtrailV2 = Plugin.define({
         cls = RULE_MESSAGE_RE.test(i.error.message) ? null : "error";
       } else if (input.background !== true && i.result.metadata?.status === "running") {
         cls = "backgrounded";
+        const sig = `shell|${head(command)}`;
+        if (!detachHinted.has(sig)) {
+          detachHinted.add(sig);
+          pluginWarn(
+            dataDir,
+            `long foreground task (>${Math.round(longTaskMs / 60_000)} min): detach it - nohup <cmd> &, tmux new-session -d, or background: true - a recurrence here gets promoted`,
+          );
+        }
       }
       if (cls === null) return;
       promote(

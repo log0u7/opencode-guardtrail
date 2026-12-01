@@ -61,6 +61,12 @@ export function parseOptions(raw: unknown): GuardtrailOptions {
     }
     out.promoteAt = o.promoteAt as number;
   }
+  if (o.longTaskMs !== undefined) {
+    if (!Number.isInteger(o.longTaskMs) || (o.longTaskMs as number) <= 0) {
+      throw new Error("opencode-guardtrail: options.longTaskMs must be a positive integer");
+    }
+    out.longTaskMs = o.longTaskMs as number;
+  }
   if (o.icons !== undefined && typeof o.icons !== "boolean") {
     throw new Error("opencode-guardtrail: options.icons must be a boolean");
   }

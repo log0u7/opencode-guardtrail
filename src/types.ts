@@ -8,5 +8,8 @@ export type GuardtrailOptions = {
   rulesFile?: string;
   rules?: RuleInput[];
   promoteAt?: number;
+  /** A foreground task running longer than this gets a detach hint
+   * (nohup/tmux/background: true) instead of a silent timeout move. */
+  longTaskMs?: number;
   icons?: boolean;
 };

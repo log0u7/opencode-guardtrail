@@ -480,3 +480,31 @@ describe("formatter branches (the overflow and closed lines)", () => {
     await cleanup?.();
   });
 });
+
+describe("the detach hint (0.1.x)", () => {
+  it("the FIRST long-fg hint rides plugin.log, the 2nd gets promoted", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const running = (command: string) => ({
+      tool: "shell",
+      sessionID: "s1",
+      agent: "build",
+      status: "completed",
+      input: { command },
+      result: { output: { exitCode: null }, metadata: { status: "running" } },
+    });
+    cap.after?.(running("pnpm verify"));
+    const log = existsSync(join(dir, "plugin.log"))
+      ? readFileSync(join(dir, "plugin.log"), "utf8")
+      : "";
+    expect(log).toContain("long foreground task");
+    expect(log).toContain("nohup");
+    // La 2e occurrence du même signature = la promotion (le déjà couvert).
+    cap.after?.(running("pnpm verify"));
+    // Une AUTRE signature long-fg = son propre hint (le set par signature).
+    cap.after?.(running("cargo build"));
+    const jsonl = readFileSync(join(dir, "promotions.jsonl"), "utf8");
+    expect(jsonl).toContain('"signature":"shell|pnpm verify|backgrounded"');
+    await cleanup?.();
+  });
+});
