@@ -120,27 +120,30 @@ export function formatGuardtrailSidebarExpanded(
 ): SidebarSegment[][] {
   const icons = opts?.icons !== false;
   const freezeMark: SidebarSegment = icons
-    ? { text: "  ⊘  ", tone: "qualifier" }
+    ? { text: "  ⊘  ", tone: s.frozen ? "alert" : "qualifier" }
     : { text: "  freeze ", tone: "value" };
   const rulesMark: SidebarSegment = icons
     ? { text: "  ⛨  ", tone: "qualifier" }
     : { text: "  rules ", tone: "value" };
   const promoMark: SidebarSegment = icons
-    ? { text: "  ⟳  ", tone: "qualifier" }
+    ? { text: "  ⟳  ", tone: s.open.length > 0 ? "alert" : "qualifier" }
     : { text: "  promos ", tone: "value" };
   const lines: SidebarSegment[][] = [[{ text: "▼ Guardtrail", tone: "entity" }]];
   lines.push([
     { ...freezeMark },
-    { text: s.frozen ? "on" : "off", tone: s.frozen ? "alert" : "value" },
+    { text: s.frozen ? "freeze on" : "freeze off", tone: s.frozen ? "alert" : "value" },
   ]);
-  lines.push([{ ...rulesMark }, { text: `${s.rules}`, tone: "value" }]);
+  lines.push([{ ...rulesMark }, { text: `${s.rules} rules`, tone: "value" }]);
   if (s.rulesError !== null) {
     lines.push([
       { text: "  ⚠  ", tone: "alert" },
       { text: "rules file invalid", tone: "alert" },
     ]);
   }
-  lines.push([{ ...promoMark }, { text: `${s.open.length} open`, tone: "value" }]);
+  lines.push([
+    { ...promoMark },
+    { text: `${s.open.length} open`, tone: s.open.length > 0 ? "alert" : "qualifier" },
+  ]);
   for (const p of s.open.slice(0, 3)) {
     const headText = p.signature.split("|")[1] ?? p.signature;
     lines.push([
