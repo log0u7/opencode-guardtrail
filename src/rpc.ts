@@ -114,26 +114,33 @@ export type SidebarTone = "entity" | "qualifier" | "value" | "alert";
 
 export type SidebarSegment = { text: string; tone: SidebarTone };
 
-export function formatGuardtrailSidebarExpanded(s: GuardtrailSnapshot): SidebarSegment[][] {
-  const lines: SidebarSegment[][] = [[{ text: "▼ guardtrail", tone: "entity" }]];
+export function formatGuardtrailSidebarExpanded(
+  s: GuardtrailSnapshot,
+  opts?: { icons?: boolean },
+): SidebarSegment[][] {
+  const icons = opts?.icons !== false;
+  const freezeMark: SidebarSegment = icons
+    ? { text: "  ⊘  ", tone: "qualifier" }
+    : { text: "  freeze ", tone: "value" };
+  const rulesMark: SidebarSegment = icons
+    ? { text: "  ⛨  ", tone: "qualifier" }
+    : { text: "  rules ", tone: "value" };
+  const promoMark: SidebarSegment = icons
+    ? { text: "  ⟳  ", tone: "qualifier" }
+    : { text: "  promos ", tone: "value" };
+  const lines: SidebarSegment[][] = [[{ text: "▼ Guardtrail", tone: "entity" }]];
   lines.push([
-    { text: "  ", tone: "qualifier" },
-    { text: s.frozen ? "freeze: on" : "freeze: off", tone: s.frozen ? "alert" : "value" },
+    { ...freezeMark },
+    { text: s.frozen ? "on" : "off", tone: s.frozen ? "alert" : "value" },
   ]);
-  lines.push([
-    { text: "  ", tone: "qualifier" },
-    { text: `rules: ${s.rules}`, tone: "value" },
-  ]);
+  lines.push([{ ...rulesMark }, { text: `${s.rules}`, tone: "value" }]);
   if (s.rulesError !== null) {
     lines.push([
       { text: "  ⚠  ", tone: "alert" },
       { text: "rules file invalid", tone: "alert" },
     ]);
   }
-  lines.push([
-    { text: "  ", tone: "qualifier" },
-    { text: `promotions: ${s.open.length} open`, tone: "value" },
-  ]);
+  lines.push([{ ...promoMark }, { text: `${s.open.length} open`, tone: "value" }]);
   for (const p of s.open.slice(0, 3)) {
     const headText = p.signature.split("|")[1] ?? p.signature;
     lines.push([
@@ -152,7 +159,7 @@ export function formatGuardtrailSidebarExpanded(s: GuardtrailSnapshot): SidebarS
 
 export function formatGuardtrailSidebarCollapsed(s: GuardtrailSnapshot): SidebarSegment[] {
   return [
-    { text: "▶ guardtrail", tone: "entity" },
+    { text: "▶ Guardtrail", tone: "entity" },
     { text: ` · freeze ${s.frozen ? "on" : "off"}`, tone: "value" },
     { text: ` · ${s.open.length} open`, tone: "qualifier" },
   ];
