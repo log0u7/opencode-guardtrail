@@ -6,25 +6,25 @@
       "id": "opencode-service",
       "resource": "opencode service *",
       "effect": "deny",
-      "reason": "the opencode server is operator-only (Greg): never start, stop, restart or kill it"
+      "reason": "the opencode server is operator-only: never start, stop, restart or kill it"
     },
     {
       "id": "opencode-systemctl",
       "resource": "systemctl *opencode*",
       "effect": "deny",
-      "reason": "the opencode server is operator-only (Greg): never start, stop, restart or kill it"
+      "reason": "the opencode server is operator-only: never start, stop, restart or kill it"
     },
     {
       "id": "opencode-kill",
       "resource": "pkill *opencode*",
       "effect": "deny",
-      "reason": "the opencode server is operator-only (Greg): never start, stop, restart or kill it"
+      "reason": "the opencode server is operator-only: never start, stop, restart or kill it"
     },
     {
       "id": "opencode-killall",
       "resource": "killall *opencode*",
       "effect": "deny",
-      "reason": "the opencode server is operator-only (Greg): never start, stop, restart or kill it"
+      "reason": "the opencode server is operator-only: never start, stop, restart or kill it"
     }
   ]
 }

@@ -161,9 +161,26 @@ export function formatGuardtrailSidebarExpanded(
 }
 
 export function formatGuardtrailSidebarCollapsed(s: GuardtrailSnapshot): SidebarSegment[] {
-  return [
+  // The unified panel grammar (2026-11-25, shared with mesh/memory):
+  // `▶ <Entity> ·<n> <Label>[s]` — the space rides before the dot, the count
+  // glued to it, capitalized plural labels, no glyphs in fold. The signals
+  // (frozen, open promotions) appear only when they signal, lowercase: the
+  // presence is the alert marker.
+  const line: SidebarSegment[] = [
     { text: "▶ Guardtrail", tone: "entity" },
-    { text: ` · freeze ${s.frozen ? "on" : "off"}`, tone: "value" },
-    { text: ` · ${s.open.length} open`, tone: "qualifier" },
+    { text: " ·", tone: "value" },
+    { text: `${s.rules}`, tone: "qualifier" },
+    { text: ` ${s.rules === 1 ? "Rule" : "Rules"}`, tone: "value" },
   ];
+  if (s.frozen) {
+    line.push({ text: " ·", tone: "value" }, { text: "frozen", tone: "value" });
+  }
+  if (s.open.length > 0) {
+    line.push(
+      { text: " ·", tone: "value" },
+      { text: `${s.open.length}`, tone: "qualifier" },
+      { text: " open", tone: "value" },
+    );
+  }
+  return line;
 }
