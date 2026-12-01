@@ -394,6 +394,12 @@ describe("TUI sidebar formatters", () => {
     expect(collapsed.map((s) => s.text).join("")).toContain("frozen"); // the signal rides the fold
     expect(collapsed.map((s) => s.text).join("")).toContain(" ·1 open"); // the count glued to the dot
   });
+  it("collapsed at rest: no signals, the singular rule label (the false branches)", () => {
+    const rest = formatGuardtrailSidebarCollapsed({ ...snap, frozen: false, open: [], rules: 1 });
+    expect(rest.map((s) => s.text).join("")).toContain("1 Rule"); // the singular label
+    expect(rest.map((s) => s.text).join("")).not.toContain("frozen"); // the off = omitted
+    expect(rest.map((s) => s.text).join("")).not.toContain("open"); // the 0 = omitted
+  });
   it("rules error rides the expanded panel", () => {
     const withError = formatGuardtrailSidebarExpanded({ ...snap, rulesError: "bad json" });
     expect(withError.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain(
