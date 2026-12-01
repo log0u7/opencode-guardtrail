@@ -1,14 +1,42 @@
-{ "v": 1, "pack": "agent-spawn", "rules": [
-  { "id": "spawn-opencode-run", "resource": "opencode run *", "effect": "deny",
-    "reason": "a spawned OpenCode agent runs OUTSIDE the guard's hooks - the host task tool is the governed path to a subagent" },
-  { "id": "spawn-opencode", "resource": "opencode *--agent*", "effect": "deny",
-    "reason": "a spawned OpenCode agent runs OUTSIDE the guard's hooks - the host task tool is the governed path to a subagent" },
-  { "id": "spawn-claude", "resource": "claude *", "effect": "deny",
-    "reason": "a spawned agent CLI runs OUTSIDE the guard's hooks - not part of this fleet" },
-  { "id": "spawn-codex", "resource": "codex *", "effect": "deny",
-    "reason": "a spawned agent CLI runs OUTSIDE the guard's hooks - not part of this fleet" },
-  { "id": "spawn-aider", "resource": "aider *", "effect": "deny",
-    "reason": "a spawned agent CLI runs OUTSIDE the guard's hooks - not part of this fleet" },
-  { "id": "spawn-gemini", "resource": "gemini *", "effect": "deny",
-    "reason": "a spawned agent CLI runs OUTSIDE the guard's hooks - not part of this fleet" }
-]}
+{
+  "v": 1,
+  "pack": "agent-spawn",
+  "rules": [
+    {
+      "id": "spawn-opencode-run",
+      "resource": "opencode run *",
+      "effect": "deny",
+      "reason": "a spawned OpenCode agent runs OUTSIDE the guard's hooks - the host task tool is the governed path to a subagent"
+    },
+    {
+      "id": "spawn-opencode",
+      "resource": "opencode *--agent*",
+      "effect": "deny",
+      "reason": "a spawned OpenCode agent runs OUTSIDE the guard's hooks - the host task tool is the governed path to a subagent"
+    },
+    {
+      "id": "spawn-claude",
+      "resource": "claude *",
+      "effect": "deny",
+      "reason": "a spawned agent CLI runs OUTSIDE the guard's hooks - not part of this fleet"
+    },
+    {
+      "id": "spawn-codex",
+      "resource": "codex *",
+      "effect": "deny",
+      "reason": "a spawned agent CLI runs OUTSIDE the guard's hooks - not part of this fleet"
+    },
+    {
+      "id": "spawn-aider",
+      "resource": "aider *",
+      "effect": "deny",
+      "reason": "a spawned agent CLI runs OUTSIDE the guard's hooks - not part of this fleet"
+    },
+    {
+      "id": "spawn-gemini",
+      "resource": "gemini *",
+      "effect": "deny",
+      "reason": "a spawned agent CLI runs OUTSIDE the guard's hooks - not part of this fleet"
+    }
+  ]
+}
