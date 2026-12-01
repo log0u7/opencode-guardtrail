@@ -388,16 +388,22 @@ describe("TUI sidebar formatters", () => {
   };
   it("expanded + collapsed (the glyphs + the labels)", () => {
     const expanded = formatGuardtrailSidebarExpanded(snap);
-    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("freeze on"); // the label explicit now
-    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("15 rules"); // the label explicit now
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⊘  on"); // the glyph line
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⛨  15"); // the glyph line
+    const bare = formatGuardtrailSidebarExpanded(snap, { icons: false });
+    expect(bare.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("freeze on"); // the no-icons fallback keeps the label
+    expect(bare.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("rules 15"); // the de-dup
+
     const collapsed = formatGuardtrailSidebarCollapsed(snap);
-    expect(collapsed.map((s) => s.text).join("")).toContain("frozen"); // the signal rides the fold
-    expect(collapsed.map((s) => s.text).join("")).toContain(" ·1 open"); // the count glued to the dot
+    expect(collapsed.map((s) => s.text).join("")).toContain("⊘"); // the bare freeze glyph, no dot
+    expect(collapsed.map((s) => s.text).join("")).toContain(" ·1 Open"); // the count glued to the dot, caps
+    const foldBare = formatGuardtrailSidebarCollapsed(snap, { icons: false });
+    expect(foldBare.map((s) => s.text).join("")).toContain("▶ Guardtrail Frozen"); // the no-icons fallback word
   });
   it("collapsed at rest: no signals, the singular rule label (the false branches)", () => {
     const rest = formatGuardtrailSidebarCollapsed({ ...snap, frozen: false, open: [], rules: 1 });
     expect(rest.map((s) => s.text).join("")).toContain("1 Rule"); // the singular label
-    expect(rest.map((s) => s.text).join("")).not.toContain("frozen"); // the off = omitted
+    expect(rest.map((s) => s.text).join("")).not.toContain("Frozen"); // the off = omitted
     expect(rest.map((s) => s.text).join("")).not.toContain("open"); // the 0 = omitted
   });
   it("rules error rides the expanded panel", () => {
@@ -474,7 +480,8 @@ describe("formatter branches (the overflow and closed lines)", () => {
     const flat = expanded.map((l) => l.map((s) => s.text).join("")).join("\n");
     expect(flat).toContain("gt-c"); // the first 3 listed
     expect(flat).not.toContain("gt-d"); // the overflow dropped
-    expect(flat).toContain("closed: 2");
+    expect(flat).toContain("✔  2"); // the closed glyph line
+    expect(flat).not.toContain("closed: "); // the bare old label gone
     expect(flat).toContain("⟳"); // the promotions glyph
   });
 

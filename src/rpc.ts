@@ -131,18 +131,18 @@ export function formatGuardtrailSidebarExpanded(
   const lines: SidebarSegment[][] = [[{ text: "▼ Guardtrail", tone: "entity" }]];
   lines.push([
     { ...freezeMark },
-    { text: s.frozen ? "freeze on" : "freeze off", tone: s.frozen ? "alert" : "value" },
+    { text: s.frozen ? "on" : "off", tone: s.frozen ? "alert" : "value" },
   ]);
-  lines.push([{ ...rulesMark }, { text: `${s.rules} rules`, tone: "value" }]);
+  lines.push([{ ...rulesMark }, { text: `${s.rules}`, tone: "value" }]);
   if (s.rulesError !== null) {
     lines.push([
-      { text: "  ⚠  ", tone: "alert" },
+      { text: icons ? "  ⚠  " : "  !  ", tone: "alert" },
       { text: "rules file invalid", tone: "alert" },
     ]);
   }
   lines.push([
     { ...promoMark },
-    { text: `${s.open.length} open`, tone: s.open.length > 0 ? "alert" : "qualifier" },
+    { text: `${s.open.length}`, tone: s.open.length > 0 ? "alert" : "qualifier" },
   ]);
   for (const p of s.open.slice(0, 3)) {
     const headText = p.signature.split("|")[1] ?? p.signature;
@@ -153,33 +153,37 @@ export function formatGuardtrailSidebarExpanded(
   }
   if (s.closed > 0) {
     lines.push([
-      { text: "  ", tone: "qualifier" },
-      { text: `closed: ${s.closed}`, tone: "qualifier" },
+      { text: icons ? "  ✔  " : "  closed ", tone: "qualifier" },
+      { text: `${s.closed}`, tone: "qualifier" },
     ]);
   }
   return lines;
 }
 
-export function formatGuardtrailSidebarCollapsed(s: GuardtrailSnapshot): SidebarSegment[] {
+export function formatGuardtrailSidebarCollapsed(
+  s: GuardtrailSnapshot,
+  opts?: { icons?: boolean },
+): SidebarSegment[] {
   // The unified panel grammar (2026-11-25, shared with mesh/memory):
   // `▶ <Entity> ·<n> <Label>[s]` — the space rides before the dot, the count
-  // glued to it, capitalized plural labels, no glyphs in fold. The signals
-  // (frozen, open promotions) appear only when they signal, lowercase: the
-  // presence is the alert marker.
-  const line: SidebarSegment[] = [
-    { text: "▶ Guardtrail", tone: "entity" },
+  // glued to it, capitalized plural labels. The freeze rides bare (the glyph,
+  // no dot, the same one the expanded panel shows; the word is the no-icons
+  // fallback) and the signals appear only when they signal.
+  const icons = opts?.icons !== false;
+  const line: SidebarSegment[] = [{ text: "▶ Guardtrail", tone: "entity" }];
+  if (s.frozen) {
+    line.push({ text: icons ? " ⊘" : " Frozen", tone: "alert" });
+  }
+  line.push(
     { text: " ·", tone: "value" },
     { text: `${s.rules}`, tone: "qualifier" },
     { text: ` ${s.rules === 1 ? "Rule" : "Rules"}`, tone: "value" },
-  ];
-  if (s.frozen) {
-    line.push({ text: " ·", tone: "value" }, { text: "frozen", tone: "value" });
-  }
+  );
   if (s.open.length > 0) {
     line.push(
       { text: " ·", tone: "value" },
       { text: `${s.open.length}`, tone: "qualifier" },
-      { text: " open", tone: "value" },
+      { text: ` ${s.open.length === 1 ? "Open" : "Opens"}`, tone: "value" },
     );
   }
   return line;

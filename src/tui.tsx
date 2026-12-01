@@ -110,7 +110,11 @@ export default Plugin.define({
         if (store.collapsed) {
           return (
             <box flexDirection="row">
-              {segmentRow(theme, formatGuardtrailSidebarCollapsed(snap), toggleCollapsed)}
+              {segmentRow(
+                theme,
+                formatGuardtrailSidebarCollapsed(snap, { icons }),
+                toggleCollapsed,
+              )}
             </box>
           );
         }
