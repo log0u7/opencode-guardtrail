@@ -3,6 +3,11 @@
 // guardtrail is a v2-only plugin (no v1 adapter): every bare import must be
 // `@opencode/plugin` or a declared runtime dependency, and the static graph
 // must never import the v1-only `@opencode-ai/plugin` package.
+//
+// Runtime smoke test: loads the built package under plain Node ESM, outside
+// vitest. Vitest's module runner injects a `require` that hides `require is
+// not defined` bugs in the shipped ESM output; this script has no such shim,
+// so the published artifact is exercised exactly as a consumer loads it.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -17,15 +22,20 @@ function fail(message) {
   exitCode = 1;
 }
 
+// ---------------------------------------------------------------------------
+// Static import-graph audit
+// ---------------------------------------------------------------------------
+
 // tsc emits ESM with double quotes; `import("x")` is dynamic, `from "x"` and
-// `import "x"` are static. Specs are single-line strings - the newline guard
-// keeps a "from" inside a data string (e.g. a stopwords list) from matching.
-const STATIC_SPEC = /(?:\bfrom\s*|\bimport\s*)(["'])((?:[^"'\\\n])+)\1/g;
-const DYNAMIC_SPEC = /\bimport\s*\(\s*(["'])((?:[^"'\\\n])+)\1\s*\)/g;
+// `import "x"` are static.
+const STATIC_SPEC = /(?:\bfrom\s*|\bimport\s*)(["'])((?:[^"'\\])+)\1/g;
+const DYNAMIC_SPEC = /\bimport\s*\(\s*(["'])((?:[^"'\\])+)\1\s*\)/g;
 
 // Hosts provide their own plugin API module; it must never be shipped or
-// installed as a runtime dependency of this package. The TUI runtime's own
-// OpenTUI/Solid are provided by the TUI host (the ./tui entry imports them).
+// installed as a runtime dependency of this package.
+// Packages the host resolves at runtime: the server SDK on the server side, and
+// the TUI runtime's own OpenTUI/Solid on the TUI side (the ./tui entry imports
+// them; the TUI host loads plugins with its own copies).
 const HOST_PROVIDED = new Set([
   "@opencode/plugin",
   "@opencode-ai/plugin",
@@ -64,6 +74,7 @@ for (const value of Object.values(pkg.exports ?? {})) {
 
 const staticFiles = new Set();
 const bareStatic = new Set();
+const dynamicSpecs = new Set();
 const queue = [...entryFiles];
 while (queue.length > 0) {
   const file = queue.pop();
@@ -78,6 +89,7 @@ while (queue.length > 0) {
       bareStatic.add(spec);
     }
   }
+  for (const spec of dynamics) dynamicSpecs.add(spec);
 }
 
 if (bareStatic.has("@opencode-ai/plugin")) {
@@ -125,8 +137,8 @@ try {
     fail("default export has no plugin id (v2 entry)");
   }
 
-  // The Node fallback paths: the SQLite store and the rules engine must run
-  // under plain Node with no Bun runtime present.
+  // The Node fallback paths: the SQLite store and the recurrence record must
+  // run under plain Node with no Bun runtime present.
   const storeMod = await import(new URL("../dist/lib/store.js", import.meta.url).href);
   const db = storeMod.openStore(":memory:");
   const p1 = storeMod.record(
@@ -151,20 +163,29 @@ try {
   try {
     // The rules engine loads a pack and decides on it under plain Node.
     const rulesMod = await import(new URL("../dist/lib/rules.js", import.meta.url).href);
-    const ruleset = rulesMod.compose([
-      {
-        source: "smoke",
-        rules: rulesMod.validate(
-          {
-            rules: [
-              { id: "s", resource: "opencode service *", effect: "deny", reason: "operator-only" },
-            ],
-          },
-          "smoke",
-        ),
-      },
-    ]);
-    const rule = rulesMod.decide("shell", ["opencode service status"], ruleset, false);
+    const rule = rulesMod.decide(
+      "shell",
+      ["opencode service status"],
+      rulesMod.compose([
+        {
+          source: "smoke",
+          rules: rulesMod.validate(
+            {
+              rules: [
+                {
+                  id: "s",
+                  resource: "opencode service *",
+                  effect: "deny",
+                  reason: "operator-only",
+                },
+              ],
+            },
+            "smoke",
+          ),
+        },
+      ]),
+      false,
+    );
     if (rule === null || rule.effect !== "deny")
       fail("decide returned no deny for opencode service");
   } finally {
@@ -174,4 +195,7 @@ try {
   fail(error instanceof Error ? `${error.constructor.name}: ${error.message}` : String(error));
 }
 
-if (exitCode !== 0) process.exit(exitCode);
+if (exitCode === 0) {
+  process.stdout.write("smoke-dist: OK\n");
+}
+process.exit(exitCode);

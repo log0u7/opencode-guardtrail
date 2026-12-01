@@ -311,3 +311,13 @@ describe("the last uncovered branches", () => {
     expect(rs.status().rules).toBe(1);
   });
 });
+
+describe("options longTaskMs", () => {
+  it("accepts positive integers, rejects zero/negative/non-integer", async () => {
+    const { parseOptions } = await import("../src/options.js");
+    expect((await parseOptions({ longTaskMs: 300_000 })).longTaskMs).toBe(300_000);
+    expect(() => parseOptions({ longTaskMs: 0 })).toThrow(/longTaskMs/);
+    expect(() => parseOptions({ longTaskMs: -5 })).toThrow(/longTaskMs/);
+    expect(() => parseOptions({ longTaskMs: 1.5 })).toThrow(/longTaskMs/);
+  });
+});
