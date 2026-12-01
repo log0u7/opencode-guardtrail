@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `dataDir` | string | `~/.local/share/opencode-guardtrail` | Store + contract files live here |
 | `env` | object | `{}` | Merged over `DEFAULT_ENV`; a `null` value removes the default (the inherited value stays) |
-| `packs` | string[] | `["opencode-ops", "release-freeze", "tty-hang"]` | Shipped rule packs to load, in order |
+| `packs` | string[] | `["opencode-ops", "release-freeze", "tty-hang", "agent-spawn", "destructive"]` | Shipped rule packs to load, in order |
 | `rulesFile` | string | `~/.config/opencode/guardtrail.rules.json` | The user rules file (optional, hot-reloaded on mtime change) |
 | `rules` | RuleInput[] | `[]` | Inline rules, applied after packs |
 | `promoteAt` | number | `2` | Occurrences of one signature before a promotion; integer >= 2 |
@@ -31,7 +31,7 @@ Rule shape:
   "except": ["git tag", "git tag -l*"],
   "effect": "deny",
   "when": "freeze",
-  "reason": "release freeze: tags need Greg's explicit GO"
+  "reason": "release freeze: tags need the operator's explicit GO"
 }
 ```
 
@@ -52,7 +52,7 @@ Rule shape:
   ssh, mysql/psql REPLs) and resource DoS (fork bombs `:()*` incl. inside
   `bash -c`, `dd from /dev/{zero,urandom,random}`, `yes` floods, `ping -f`,
   `hping3`, `kill -9 -1`, mass-delete `find / -delete`).
-- `release-freeze`: tags, publishes and releases need Greg's explicit GO
+- `release-freeze`: tags, publishes and releases need the operator's explicit GO
   (denied while `<dataDir>/freeze` exists): `git tag *` (list variants
   excepted), `git push --tags/--follow-tags/refs/tags/*`,
   `npm/pnpm/yarn publish *`, `npm unpublish *`, `npm dist-tag *`,
