@@ -114,7 +114,11 @@ export default Plugin.define({
             </box>
           );
         }
-        return sidebarBody(theme, formatGuardtrailSidebarExpanded(snap, { icons }), toggleCollapsed);
+        return sidebarBody(
+          theme,
+          formatGuardtrailSidebarExpanded(snap, { icons }),
+          toggleCollapsed,
+        );
       },
     });
 
