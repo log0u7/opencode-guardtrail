@@ -17,7 +17,7 @@ await fs.copyFile(sourcePath, distSourcePath);
 
 // The rules packs ride the dist: the runtime packDir resolves from the
 // compiled file (dist/lib -> .. = dist/rules), so a fresh clone without
-// this copy delivers 2 packs/15 rules instead of 5/49 (the ricinus bug).
+// this copy delivers 2 packs/15 rules instead of 5/49 (the stale-dist bug).
 await fs.cp(path.join(rootDir, "rules"), path.join(rootDir, "dist", "rules"), {
   recursive: true,
 });
