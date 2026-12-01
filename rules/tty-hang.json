@@ -1,0 +1,120 @@
+{
+  "v": 1,
+  "pack": "tty-hang",
+  "rules": [
+    {
+      "id": "hang-nano",
+      "resource": "nano *",
+      "effect": "deny",
+      "reason": "interactive editor: hangs the shell agent (use a file write instead)"
+    },
+    {
+      "id": "hang-vim",
+      "resource": "vim *",
+      "effect": "deny",
+      "reason": "interactive editor: hangs the shell agent (use a file write instead)"
+    },
+    {
+      "id": "hang-vi",
+      "resource": "vi *",
+      "effect": "deny",
+      "reason": "interactive editor: hangs the shell agent (use a file write instead)"
+    },
+    {
+      "id": "hang-emacs",
+      "resource": "emacs *",
+      "effect": "deny",
+      "reason": "interactive editor: hangs the shell agent (use a file write instead)"
+    },
+    {
+      "id": "hang-sudo",
+      "resource": "sudo *",
+      "effect": "deny",
+      "reason": "sudo may prompt for a password and hang the shell agent; it also escapes the workspace guard"
+    },
+    {
+      "id": "hang-ssh",
+      "resource": "ssh *",
+      "effect": "deny",
+      "reason": "ssh may prompt for a password/passphrase and hang the shell agent"
+    },
+    {
+      "id": "hang-mysql",
+      "resource": "mysql *",
+      "effect": "deny",
+      "reason": "interactive SQL REPL: hangs the shell agent"
+    },
+    {
+      "id": "hang-psql",
+      "resource": "psql *",
+      "effect": "deny",
+      "reason": "interactive SQL REPL: hangs the shell agent"
+    },
+    {
+      "id": "dos-forkbomb-classic",
+      "resource": ":()*",
+      "effect": "deny",
+      "reason": "fork bomb pattern: an agent shell must never spawn recursive processes"
+    },
+    {
+      "id": "dos-forkbomb-anywhere",
+      "resource": "*:(){*",
+      "effect": "deny",
+      "reason": "fork bomb pattern inside a command line (covers bash -c variants): recursive process spawning is a self-DoS"
+    },
+    {
+      "id": "dos-dd-zero",
+      "resource": "dd if=/dev/zero of=*",
+      "effect": "deny",
+      "reason": "disk-fill DoS: dd from /dev/zero to an arbitrary target fills the filesystem"
+    },
+    {
+      "id": "dos-dd-urandom",
+      "resource": "dd if=/dev/urandom of=*",
+      "effect": "deny",
+      "reason": "disk-fill DoS: dd from /dev/urandom to an arbitrary target fills the filesystem"
+    },
+    {
+      "id": "dos-dd-random",
+      "resource": "dd if=/dev/random of=*",
+      "effect": "deny",
+      "reason": "disk-fill DoS: dd from /dev/random to an arbitrary target fills the filesystem"
+    },
+    {
+      "id": "dos-yes-flood",
+      "resource": "yes *",
+      "effect": "deny",
+      "reason": "unbounded output flood: yes piping into a file/command is a resource DoS"
+    },
+    {
+      "id": "dos-ping-flood",
+      "resource": "ping *-f*",
+      "effect": "deny",
+      "reason": "ping -f is a network flood (DoS) against the target host"
+    },
+    {
+      "id": "dos-ping6-flood",
+      "resource": "ping6 *-f*",
+      "effect": "deny",
+      "reason": "ping6 -f is a network flood (DoS) against the target host"
+    },
+    {
+      "id": "dos-hping3",
+      "resource": "hping3 *",
+      "effect": "deny",
+      "reason": "packet-crafting flood tool: network DoS"
+    },
+    {
+      "id": "dos-kill-all",
+      "resource": "kill -9 -1*",
+      "effect": "deny",
+      "reason": "kill -9 -1 terminates EVERY process the uid owns: a system-wide DoS"
+    },
+    {
+      "id": "dos-find-delete-root",
+      "resource": "find / -*delete*",
+      "effect": "deny",
+      "reason": "mass-delete from filesystem root: destructive DoS"
+    }
+  ]
+}

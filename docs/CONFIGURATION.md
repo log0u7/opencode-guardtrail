@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `dataDir` | string | `~/.local/share/opencode-guardtrail` | Store + contract files live here |
 | `env` | object | `{}` | Merged over `DEFAULT_ENV`; a `null` value removes the default (the inherited value stays) |
-| `packs` | string[] | `["opencode-ops", "release-freeze"]` | Shipped rule packs to load, in order |
+| `packs` | string[] | `["opencode-ops", "release-freeze", "tty-hang"]` | Shipped rule packs to load, in order |
 | `rulesFile` | string | `~/.config/opencode/guardtrail.rules.json` | The user rules file (optional, hot-reloaded on mtime change) |
 | `rules` | RuleInput[] | `[]` | Inline rules, applied after packs |
 | `promoteAt` | number | `2` | Occurrences of one signature before a promotion; integer >= 2 |
@@ -48,6 +48,10 @@ Rule shape:
 - `opencode-ops`: the opencode server is operator-only (deny
   `opencode service *`, `systemctl *opencode*`, `pkill *opencode*`,
   `killall *opencode*`).
+- `tty-hang`: interactive hangs (nano/vim/vi/emacs, sudo password prompts,
+  ssh, mysql/psql REPLs) and resource DoS (fork bombs `:()*` incl. inside
+  `bash -c`, `dd from /dev/{zero,urandom,random}`, `yes` floods, `ping -f`,
+  `hping3`, `kill -9 -1`, mass-delete `find / -delete`).
 - `release-freeze`: tags, publishes and releases need Greg's explicit GO
   (denied while `<dataDir>/freeze` exists): `git tag *` (list variants
   excepted), `git push --tags/--follow-tags/refs/tags/*`,

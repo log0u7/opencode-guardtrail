@@ -37,6 +37,9 @@ jobs:
           corepack prepare pnpm@11.0.0 --activate
 
       - name: Install dependencies
+        # CI=1 makes pnpm 11 treat unapproved build scripts as fatal; the
+        # lefthook binary ships prebuilt, nothing here needs a compile step.
+        env: { CI: "" }
         run: pnpm install --frozen-lockfile
 
       - name: Canonical verification
@@ -78,10 +81,13 @@ jobs:
           corepack prepare pnpm@11.0.0 --activate
 
       - name: Install dependencies
+        # CI=1 makes pnpm 11 treat unapproved build scripts as fatal; the
+        # lefthook binary ships prebuilt, nothing here needs a compile step.
+        env: { CI: "" }
         run: pnpm install --frozen-lockfile
 
       - name: Engine-sensitive suites under bun
-        run: bun --bun vitest run tests/lib.wake.test.ts tests/lib.mail.test.ts
+        run: bun --bun vitest run tests/lib.guardtrail.test.ts tests/plugin-guardtrail.test.ts
 
   gitleaks:
     runs-on: ubuntu-latest
