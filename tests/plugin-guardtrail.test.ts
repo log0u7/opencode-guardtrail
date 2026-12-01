@@ -388,8 +388,8 @@ describe("TUI sidebar formatters", () => {
   };
   it("expanded + collapsed (the glyphs + the labels)", () => {
     const expanded = formatGuardtrailSidebarExpanded(snap);
-    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⊘  on");
-    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⛨  15");
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("freeze on"); // the label explicit now
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("15 rules"); // the label explicit now
     const collapsed = formatGuardtrailSidebarCollapsed(snap);
     expect(collapsed.map((s) => s.text).join("")).toContain("freeze on"); // the snap = frozen
     expect(collapsed.map((s) => s.text).join("")).toContain("1 open");
