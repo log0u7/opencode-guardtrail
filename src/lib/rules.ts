@@ -116,3 +116,12 @@ export function decide(
 
 export const ruleMessage = (r: Rule) => `guardtrail (${r.id}): ${r.reason}`;
 export const RULE_MESSAGE_RE = /^guardtrail \(([^)]+)\):/;
+
+// The agent-mode enforcement (0.2.0): guardtrail forces the agent modes
+// machine-executed, not prompt lines. A plan/review agent is READ-ONLY: the
+// mutating tools are denied with the switch instruction. A build agent keeps
+// the full surface. The host mode rides the permission event's agent field.
+export const READONLY_AGENT_MODES = new Set(["plan", "review"]);
+export const MUTATING_TOOL_ACTIONS = new Set(["edit", "write", "patch", "apply_patch"]);
+export const agentModeMessage = (agent: string) =>
+  `guardtrail (agent-mode): agent '${agent}' is read-only - switch to the build agent to edit`;

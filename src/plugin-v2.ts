@@ -7,7 +7,16 @@ import { appendPromotion, isFrozen, readEnforced, setFrozen } from "./lib/contra
 import { head } from "./lib/command.js";
 import { createRuleset, type Ruleset } from "./lib/ruleset.js";
 import { record, listPromotions, openStore, type StoreDb } from "./lib/store.js";
-import { decide, ruleMessage, RULE_MESSAGE_RE, STRENGTH, type Rule } from "./lib/rules.js";
+import {
+  agentModeMessage,
+  decide,
+  MUTATING_TOOL_ACTIONS,
+  READONLY_AGENT_MODES,
+  ruleMessage,
+  RULE_MESSAGE_RE,
+  STRENGTH,
+  type Rule,
+} from "./lib/rules.js";
 import { hardenEnv } from "./lib/env.js";
 import { defaultDataDir, parseOptions } from "./options.js";
 import { pluginWarn, storeLogDir } from "./lib/plugin-log.js";
@@ -61,6 +70,19 @@ export const GuardtrailV2 = Plugin.define({
     // Only ever TIGHTENS: a configured deny stays deny, an ask never drops to
     // allow, a guardtrail deny beats an ask. Weaker decisions return untouched.
     const perm = await ctx.permission.hook("evaluate", (event) => {
+      // The agent-mode enforcement (0.2.0): a plan/review agent is READ-ONLY.
+      // Mutating tool actions are denied with the switch instruction - only
+      // ever tightens (an already-deny/ask event keeps its decision).
+      const agent = String(event.agent ?? "");
+      if (
+        READONLY_AGENT_MODES.has(agent) &&
+        MUTATING_TOOL_ACTIONS.has(event.action) &&
+        STRENGTH[event.effect] < STRENGTH.deny
+      ) {
+        event.effect = "deny";
+        event.message = agentModeMessage(agent);
+        return;
+      }
       const rule = decide(event.action, event.resources, ruleset.current(), isFrozen(dataDir));
       if (rule === null || STRENGTH[rule.effect] <= STRENGTH[event.effect]) return;
       event.effect = rule.effect;

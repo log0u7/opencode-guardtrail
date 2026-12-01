@@ -22,6 +22,7 @@ type PermHook = (event: Record<string, unknown>) => void;
 type AfterHook = (input: Record<string, unknown>) => void;
 type PermEvent = {
   sessionID: string;
+  agent?: string;
   action: string;
   resources: string[];
   effect: string;
@@ -505,6 +506,81 @@ describe("the detach hint (0.1.x)", () => {
     cap.after?.(running("cargo build"));
     const jsonl = readFileSync(join(dir, "promotions.jsonl"), "utf8");
     expect(jsonl).toContain('"signature":"shell|pnpm verify|backgrounded"');
+    await cleanup?.();
+  });
+});
+
+describe("the agent-mode enforcement (0.2.0)", () => {
+  it("a plan agent edit -> deny with the switch instruction", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const event: PermEvent = {
+      sessionID: "s1",
+      agent: "plan",
+      action: "edit",
+      resources: ["/tmp/file.ts"],
+      effect: "allow",
+    };
+    cap.perm?.(event);
+    expect(event.effect).toBe("deny");
+    expect(String(event.message)).toContain("guardtrail (agent-mode): agent 'plan' is read-only");
+    expect(String(event.message)).toContain("switch to the build agent");
+    await cleanup?.();
+  });
+
+  it("a review agent write -> deny; a build agent edit -> untouched", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const review = {
+      sessionID: "s1",
+      agent: "review",
+      action: "write",
+      resources: ["f.ts"],
+      effect: "allow",
+    };
+    cap.perm?.(review);
+    expect(review.effect).toBe("deny");
+    const build = {
+      sessionID: "s1",
+      agent: "build",
+      action: "edit",
+      resources: ["f.ts"],
+      effect: "allow",
+    };
+    cap.perm?.(build);
+    expect(build.effect).toBe("allow"); // the build agent keeps its surface
+    await cleanup?.();
+  });
+
+  it("an already-deny plan event keeps its deny (only-tightens holds)", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const denied = {
+      sessionID: "s1",
+      agent: "plan",
+      action: "edit",
+      resources: ["f.ts"],
+      effect: "deny",
+      message: "custom",
+    };
+    cap.perm?.(denied);
+    expect(denied.effect).toBe("deny");
+    expect(denied.message).toBe("custom");
+    await cleanup?.();
+  });
+
+  it("a plan agent shell command is NOT gated by the mode (the rules handle it)", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const shell = {
+      sessionID: "s1",
+      agent: "plan",
+      action: "shell",
+      resources: ["opencode service status"],
+      effect: "allow",
+    };
+    cap.perm?.(shell);
+    expect(shell.effect).toBe("deny"); // the opencode-ops pack fires (the action = shell)
     await cleanup?.();
   });
 });
