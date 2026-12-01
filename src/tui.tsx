@@ -61,6 +61,10 @@ export default Plugin.define({
   id: "@log0u7/opencode-guardtrail.tui",
   setup(context: Context) {
     const theme = context.theme;
+    // Sidebar glyphs default on; `icons: false` swaps them for lowercase text
+    // labels (the same pattern as the mesh TUI, for terminals that draw
+    // ambiguous-width glyphs double-cell).
+    const icons = context.options?.icons !== false;
     const guardtrailRpc = context.client.rpc(GuardtrailRpc) as unknown as SidebarRpc;
     const [store, mutate] = createSidebarState(context.storage, guardtrailRpc);
     const [snapshot, setSnapshot] = createSignal<GuardtrailSnapshot | null>(null);
@@ -98,7 +102,7 @@ export default Plugin.define({
           return (
             <box flexDirection="row">
               <text fg={theme.text.base} wrapMode="none" onMouseDown={() => toggleCollapsed()}>
-                <b>{store.collapsed ? "▶ guardtrail" : "▼ guardtrail"}</b>
+                <b>{store.collapsed ? "▶ Guardtrail" : "▼ Guardtrail"}</b>
               </text>
             </box>
           );
@@ -110,7 +114,7 @@ export default Plugin.define({
             </box>
           );
         }
-        return sidebarBody(theme, formatGuardtrailSidebarExpanded(snap), toggleCollapsed);
+        return sidebarBody(theme, formatGuardtrailSidebarExpanded(snap, { icons }), toggleCollapsed);
       },
     });
 

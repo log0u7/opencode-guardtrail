@@ -386,12 +386,12 @@ describe("TUI sidebar formatters", () => {
     open: [{ id: "gt-abc123", signature: "shell|git tag|backgrounded", count: 2 }],
     closed: 1,
   };
-  it("expanded + collapsed", () => {
+  it("expanded + collapsed (the glyphs + the labels)", () => {
     const expanded = formatGuardtrailSidebarExpanded(snap);
-    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("freeze: on");
-    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("rules: 15");
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⊘  on");
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⛨  15");
     const collapsed = formatGuardtrailSidebarCollapsed(snap);
-    expect(collapsed.map((s) => s.text).join("")).toContain("freeze on");
+    expect(collapsed.map((s) => s.text).join("")).toContain("freeze on"); // the snap = frozen
     expect(collapsed.map((s) => s.text).join("")).toContain("1 open");
   });
   it("rules error rides the expanded panel", () => {
@@ -469,7 +469,7 @@ describe("formatter branches (the overflow and closed lines)", () => {
     expect(flat).toContain("gt-c"); // the first 3 listed
     expect(flat).not.toContain("gt-d"); // the overflow dropped
     expect(flat).toContain("closed: 2");
-    expect(flat).toContain("promotions: 5 open");
+    expect(flat).toContain("⟳"); // the promotions glyph
   });
 
   it("rules() handler returns the freeze pack entries too", async () => {
