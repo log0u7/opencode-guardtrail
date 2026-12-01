@@ -441,8 +441,8 @@ describe("TUI sidebar formatters", () => {
   };
   it("expanded + collapsed (the glyphs + the labels)", () => {
     const expanded = formatGuardtrailSidebarExpanded(snap);
-    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⊘  on"); // the glyph line
-    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⛨  15"); // the glyph line
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⊘  freeze on"); // the glyph + the word (the mesh unread pattern)
+    expect(expanded.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("⛨  15 rules"); // the glyph + the word
     const bare = formatGuardtrailSidebarExpanded(snap, { icons: false });
     expect(bare.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("freeze on"); // the no-icons fallback keeps the label
     expect(bare.map((l) => l.map((s) => s.text).join("")).join("\n")).toContain("rules 15"); // the de-dup
@@ -533,7 +533,7 @@ describe("formatter branches (the overflow and closed lines)", () => {
     const flat = expanded.map((l) => l.map((s) => s.text).join("")).join("\n");
     expect(flat).toContain("gt-c"); // the first 3 listed
     expect(flat).not.toContain("gt-d"); // the overflow dropped
-    expect(flat).toContain("✔  2"); // the closed glyph line
+    expect(flat).toContain("✔  2 closed"); // the closed glyph + the word
     expect(flat).not.toContain("closed: "); // the bare old label gone
     expect(flat).toContain("⟳"); // the promotions glyph
   });

@@ -131,9 +131,15 @@ export function formatGuardtrailSidebarExpanded(
   const lines: SidebarSegment[][] = [[{ text: "▼ Guardtrail", tone: "entity" }]];
   lines.push([
     { ...freezeMark },
-    { text: s.frozen ? "on" : "off", tone: s.frozen ? "alert" : "value" },
+    {
+      text: s.frozen ? (icons ? "freeze on" : "on") : icons ? "freeze off" : "off",
+      tone: s.frozen ? "alert" : "value",
+    },
   ]);
-  lines.push([{ ...rulesMark }, { text: `${s.rules}`, tone: "value" }]);
+  lines.push([
+    { ...rulesMark },
+    { text: icons ? `${s.rules} rules` : `${s.rules}`, tone: "value" },
+  ]);
   if (s.rulesError !== null) {
     lines.push([
       { text: icons ? "  ⚠  " : "  !  ", tone: "alert" },
@@ -142,7 +148,10 @@ export function formatGuardtrailSidebarExpanded(
   }
   lines.push([
     { ...promoMark },
-    { text: `${s.open.length}`, tone: s.open.length > 0 ? "alert" : "qualifier" },
+    {
+      text: icons ? `${s.open.length} open` : `${s.open.length}`,
+      tone: s.open.length > 0 ? "alert" : "qualifier",
+    },
   ]);
   for (const p of s.open.slice(0, 3)) {
     const headText = p.signature.split("|")[1] ?? p.signature;
@@ -154,7 +163,7 @@ export function formatGuardtrailSidebarExpanded(
   if (s.closed > 0) {
     lines.push([
       { text: icons ? "  ✔  " : "  closed ", tone: "qualifier" },
-      { text: `${s.closed}`, tone: "qualifier" },
+      { text: icons ? `${s.closed} closed` : `${s.closed}`, tone: "qualifier" },
     ]);
   }
   return lines;
