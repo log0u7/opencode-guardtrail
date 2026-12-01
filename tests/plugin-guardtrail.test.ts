@@ -32,6 +32,7 @@ type Captured = {
   shell?: ShellHook;
   perm?: PermHook;
   after?: AfterHook;
+  context?: (input: { agent?: string; system: Array<{ type: string; text: string }> }) => void;
   tools: Array<{
     name: string;
     execute: (args: Record<string, unknown>) => Promise<{ content: string }>;
@@ -55,11 +56,16 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
       cap.after = cb as unknown as AfterHook;
       return { dispose: async () => {} };
     },
+    context: (cb) => {
+      cap.context = cb as unknown as NonNullable<Captured["context"]>;
+      return { dispose: async () => {} };
+    },
   };
   const ctx = {
     options: { dataDir: dir },
     location: { directory: "/tmp", project: { id: "p", directory: "/tmp", canonical: "/tmp" } },
     shell: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
+    session: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     permission: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     tool: {
       hook: async (name: string, cb: never) => hooks[name]?.(cb),
@@ -102,6 +108,53 @@ describe("guardtrail L2 evaluate hook", () => {
     expect(event.effect).toBe("deny");
     expect(String(event.message)).toContain("guardtrail (opencode-service):");
     expect(String(event.message)).toContain("operator-only");
+    await cleanup?.();
+  });
+
+  it("plan agent + the shell writes = deny with the reformulation; the reads stay open", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    for (const cmd of [
+      "git push origin main",
+      "git commit -m x",
+      "git tag v1",
+      "curl -s https://x -X POST --data a=b",
+      "npm publish",
+      "docker run -it node",
+      "rm -rf build",
+      "gh pr merge 12 --squash",
+    ]) {
+      const ev: PermEvent = { sessionID: "s1", action: "shell", resources: [cmd], effect: "allow" };
+      cap.perm?.(Object.assign(ev, { agent: "plan" }));
+      expect(ev.effect).toBe("deny");
+      expect(String(ev.message)).toContain("Reformulate");
+      expect(String(ev.message)).toContain("build step");
+    }
+    for (const cmd of [
+      "git log --oneline -5",
+      "ls",
+      "grep -rn x src",
+      "curl -s https://x",
+      "docker ps",
+      "gh pr view 12",
+    ]) {
+      const ev: PermEvent = { sessionID: "s1", action: "shell", resources: [cmd], effect: "allow" };
+      cap.perm?.(Object.assign(ev, { agent: "plan" }));
+      expect(ev.effect).toBe("allow");
+    }
+    await cleanup?.();
+  });
+
+  it("the plan-mode contract rides the context in a readonly mode only", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const sys: Array<{ type: string; text: string }> = [];
+    cap.context?.({ agent: "plan", system: sys });
+    expect(sys.some((p) => p.text.includes("READ-ONLY mode"))).toBe(true); // the contract rides
+    expect(sys.some((p) => p.text.includes("mesh"))).toBe(true); // the communication stays open
+    const sys2: Array<{ type: string; text: string }> = [];
+    cap.context?.({ agent: "build", system: sys2 });
+    expect(sys2).toEqual([]); // the build agent keeps its full surface
     await cleanup?.();
   });
 

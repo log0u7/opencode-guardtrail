@@ -125,3 +125,124 @@ export const READONLY_AGENT_MODES = new Set(["plan", "review"]);
 export const MUTATING_TOOL_ACTIONS = new Set(["edit", "write", "patch", "apply_patch"]);
 export const agentModeMessage = (agent: string) =>
   `guardtrail (agent-mode): agent '${agent}' is read-only - switch to the build agent to edit`;
+
+// The plan-mode shell write deny (the filet on top of MUTATING_TOOL_ACTIONS:
+// a plan/review agent keeps the shell for reads and the mesh for questions,
+// but the mutating commands are denied with the reformulation instruction -
+// the exact command becomes a build step of the plan).
+export const READONLY_SHELL_WRITES = [
+  // git: the history and worktree mutations
+  "git push*",
+  "git commit*",
+  "git tag*",
+  "git revert*",
+  "git rebase*",
+  "git merge*",
+  "git reset*",
+  "git checkout*",
+  "git cherry-pick*",
+  "git clean*",
+  "git rm*",
+  "git mv*",
+  "git apply*",
+  "git am*",
+  "git stash*",
+  // the http writes (the flag rides anywhere in the command)
+  "* -X POST*",
+  "* -X PUT*",
+  "* -X PATCH*",
+  "* -X DELETE*",
+  "wget --method=*",
+  // the platform CLIs: the write subcommands only (the reads stay open)
+  "gh pr merge*",
+  "gh pr close*",
+  "gh release create*",
+  "gh release delete*",
+  "gh api*-X POST*",
+  "gh api*-X PUT*",
+  "gh api*-X PATCH*",
+  "gh api*-X DELETE*",
+  "gh repo delete*",
+  "gh issue close*",
+  "gh label delete*",
+  "glab mr merge*",
+  "glab mr close*",
+  "glab mr delete*",
+  "glab api*-X POST*",
+  "glab api*-X PUT*",
+  "glab api*-X PATCH*",
+  "glab api*-X DELETE*",
+  "glab issue close*",
+  "glab release*",
+  // the packages and environments
+  "npm publish*",
+  "pnpm publish*",
+  "bun publish*",
+  "npm install*",
+  "npm uninstall*",
+  "npm ci*",
+  "pnpm add*",
+  "pnpm remove*",
+  "pnpm update*",
+  "pnpm install*",
+  "yarn add*",
+  "yarn remove*",
+  "pip install*",
+  "pip uninstall*",
+  "uv pip install*",
+  "uv pip uninstall*",
+  "uv add*",
+  "uv remove*",
+  "cargo install*",
+  "cargo add*",
+  // docker and the system mutations
+  "docker run*",
+  "docker build*",
+  "docker push*",
+  "docker rmi*",
+  "docker rm*",
+  "docker system prune*",
+  "docker compose up*",
+  "docker compose down*",
+  "docker compose rm*",
+  // the filesystem mutations
+  "rm *",
+  "rmdir*",
+  "mv *",
+  "cp *",
+  "ln *",
+  "mkdir*",
+  "touch *",
+  "truncate*",
+  "shred*",
+  "chmod*",
+  "chown*",
+  "chattr*",
+  // the process and service control (the operator's own lane)
+  "systemctl start*",
+  "systemctl stop*",
+  "systemctl restart*",
+  "systemctl kill*",
+  "service *",
+  "kill *",
+  "killall*",
+  "pkill*",
+  "reboot*",
+  "shutdown*",
+  "poweroff*",
+  "crontab *",
+  "mount*",
+  "umount*",
+  "dd *",
+  "mkfs*",
+  "parted*",
+  "fdisk*",
+];
+
+/** True when the command mutates state and a read-only agent must not run it. */
+export function isReadonlyShellWrite(command: string): boolean {
+  return READONLY_SHELL_WRITES.some((p) => match(command, p));
+}
+
+export const agentShellWriteMessage = (agent: string) =>
+  `guardtrail (agent-mode): agent '${agent}' is read-only - this command mutates. Reformulate: write the exact command into the plan as a build step and let the build agent (or the operator) run it.`;
