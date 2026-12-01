@@ -1,0 +1,21 @@
+{ "v": 1, "pack": "destructive", "rules": [
+  { "id": "destr-rm-rf-root", "resource": "rm -rf /*", "effect": "deny",
+    "reason": "recursive delete from filesystem root is destructive beyond repair" },
+  { "id": "destr-rm-fr-root", "resource": "rm -fr /*", "effect": "deny",
+    "reason": "recursive delete from filesystem root is destructive beyond repair" },
+  { "id": "destr-mkfs", "resource": "mkfs*", "effect": "deny",
+    "reason": "mkfs formats a filesystem: destructive beyond repair" },
+  { "id": "destr-dd-dev", "resource": "dd of=/dev/*", "effect": "deny",
+    "reason": "dd writing to a device node destroys its contents" },
+  { "id": "destr-shutdown", "resource": "shutdown*", "effect": "deny",
+    "reason": "the operator owns machine power state" },
+  { "id": "destr-reboot", "resource": "reboot*", "effect": "deny",
+    "reason": "the operator owns machine power state" },
+  { "id": "destr-crontab-purge", "resource": "crontab -r*", "effect": "deny",
+    "reason": "crontab -r purges the whole crontab non-interactively" },
+  { "id": "destr-git-clean-fdx", "resource": "git clean -fdx*", "effect": "deny",
+    "reason": "git clean -fdx wipes untracked files INCLUDING ignored ones (node_modules, caches, secrets)" },
+  { "id": "destr-git-push-force", "resource": "git push *--force *", "effect": "deny",
+    "except": ["git push *--force-with-lease*"],
+    "reason": "forced push overwrites remote history - use --force-with-lease (the safe variant is excepted)" }
+]}
