@@ -57,7 +57,7 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
       return { dispose: async () => {} };
     },
     context: (cb) => {
-      cap.context = cb as unknown as Captured["context"];
+      cap.context = cb as unknown as NonNullable<Captured["context"]>;
       return { dispose: async () => {} };
     },
   };
