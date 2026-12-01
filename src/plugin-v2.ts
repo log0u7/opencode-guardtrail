@@ -9,7 +9,9 @@ import { createRuleset, type Ruleset } from "./lib/ruleset.js";
 import { record, listPromotions, openStore, type StoreDb } from "./lib/store.js";
 import {
   agentModeMessage,
+  agentShellWriteMessage,
   decide,
+  isReadonlyShellWrite,
   MUTATING_TOOL_ACTIONS,
   READONLY_AGENT_MODES,
   ruleMessage,
@@ -23,6 +25,17 @@ import { pluginWarn, storeLogDir } from "./lib/plugin-log.js";
 import { GuardtrailRpc } from "./rpc.js";
 
 const TAG = (m: string) => console.log(`[opencode-guardtrail] ${m}`);
+
+/** The plan-mode contract, pushed as a system part on every model request in
+ * a readonly mode: the plan is a dialogue to shape the specs and plan the
+ * tasks, the mutations are denied, the communication (the mesh) stays open. */
+const PLAN_MODE_CONTRACT =
+  "guardtrail (plan-mode contract): you are in a READ-ONLY mode - the plan is a dialogue " +
+  "to shape the specs and plan the tasks. Do not execute mutations: file edits, git, " +
+  "releases, installs and service control are all denied here. When something must run, " +
+  "write the exact command into the plan as a build step and let the build agent (or the " +
+  "operator) execute it. Gathering information stays open: ask through the mesh " +
+  "(mesh_ask, direct messages) whenever a spec detail is missing.";
 
 export const GuardtrailV2 = Plugin.define({
   id: "@log0u7/opencode-guardtrail",
@@ -80,14 +93,19 @@ export const GuardtrailV2 = Plugin.define({
       // Mutating tool actions are denied with the switch instruction - only
       // ever tightens (an already-deny/ask event keeps its decision).
       const agent = String(event.agent ?? "");
-      if (
-        READONLY_AGENT_MODES.has(agent) &&
-        MUTATING_TOOL_ACTIONS.has(event.action) &&
-        STRENGTH[event.effect] < STRENGTH.deny
-      ) {
-        event.effect = "deny";
-        event.message = agentModeMessage(agent);
-        return;
+      if (READONLY_AGENT_MODES.has(agent) && STRENGTH[event.effect] < STRENGTH.deny) {
+        if (MUTATING_TOOL_ACTIONS.has(event.action)) {
+          event.effect = "deny";
+          event.message = agentModeMessage(agent);
+          return;
+        }
+        // The shell keeps its reads and the mesh keeps its questions; only the
+        // mutating commands are denied, with the reformulation instruction.
+        if (event.action === "shell" && isReadonlyShellWrite(event.resources[0] ?? "")) {
+          event.effect = "deny";
+          event.message = agentShellWriteMessage(agent);
+          return;
+        }
       }
       const rule = decide(event.action, event.resources, ruleset.current(), isFrozen(dataDir));
       if (rule === null || STRENGTH[rule.effect] <= STRENGTH[event.effect]) return;
@@ -109,6 +127,16 @@ export const GuardtrailV2 = Plugin.define({
           ),
         );
       }
+    });
+
+    // ---- The plan-mode contract (the preamble) ------------------------------
+    // The plan is a dialogue to shape the specs and plan the tasks: the
+    // contract rides every model request in a readonly mode (compaction-proof,
+    // costs tokens by design) so the deny after the fact never arrives on an
+    // unannounced rule.
+    await ctx.session.hook("context", (input) => {
+      if (!READONLY_AGENT_MODES.has(String(input.agent ?? ""))) return;
+      input.system.push({ type: "text", text: PLAN_MODE_CONTRACT });
     });
 
     // ---- Detection: non-rule failures worth promoting ----------------------
