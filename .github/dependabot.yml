@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Babel 8 major: blocked until babel-preset-solid supports Babel 8.
+    ignore:
+      - dependency-name: "@babel/*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types:
