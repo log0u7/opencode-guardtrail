@@ -129,6 +129,7 @@ warning is written to plugin.log (`rules file invalid: ...`).
    and the previous set stays; fix it with resource + reason -> freeze on +
    `git tag smoke-gt3` now ASKS in the TUI.
 6. `/guardtrail check git push origin v1.2.3` -> the expected rule.
-7. `mysql db < f.sql` -> no rule fires (the parser keeps the `<` redirect, so
-   the non-interactive read stays open); `mysql db` bare -> blocked by
+7. `mysql db < f.sql` -> expected: no rule fires (non-interactive). If it is
+   blocked by hang-mysql, OpenCode's parser drops the `<` redirect: report it;
+   the fix is a pack change, not a doc change. `mysql db` bare -> blocked by
    hang-mysql (the REPL).
