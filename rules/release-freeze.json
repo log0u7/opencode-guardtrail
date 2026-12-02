@@ -7,7 +7,14 @@
       "resource": "git tag *",
       "effect": "deny",
       "when": "freeze",
-      "except": ["git tag", "git tag -l*", "git tag --list*", "git tag -n*"],
+      "except": [
+        "git tag",
+        "git tag -l*",
+        "git tag --list*",
+        "git tag -n*",
+        "git tag --contains*",
+        "git tag --points-at*"
+      ],
       "reason": "release freeze: tags, publishes and releases need the operator's explicit GO"
     },
     {
@@ -39,43 +46,25 @@
       "reason": "release freeze: tags, publishes and releases need the operator's explicit GO"
     },
     {
-      "id": "freeze-npm-publish",
-      "resource": "npm publish *",
-      "effect": "deny",
-      "when": "freeze",
-      "reason": "release freeze: tags, publishes and releases need the operator's explicit GO"
-    },
-    {
-      "id": "freeze-pnpm-publish",
-      "resource": "pnpm publish *",
-      "effect": "deny",
-      "when": "freeze",
-      "reason": "release freeze: tags, publishes and releases need the operator's explicit GO"
-    },
-    {
-      "id": "freeze-yarn-publish",
-      "resource": "yarn publish *",
+      "id": "freeze-publish",
+      "match": "regex",
+      "resource": "^(npm|pnpm|yarn|bun) publish\\b",
       "effect": "deny",
       "when": "freeze",
       "reason": "release freeze: tags, publishes and releases need the operator's explicit GO"
     },
     {
       "id": "freeze-npm-registry",
-      "resource": "npm unpublish *",
-      "effect": "deny",
-      "when": "freeze",
-      "reason": "release freeze: tags, publishes and releases need the operator's explicit GO"
-    },
-    {
-      "id": "freeze-npm-dist-tag",
-      "resource": "npm dist-tag *",
+      "match": "regex",
+      "resource": "^npm (unpublish|dist-tag|deprecate)\\b",
       "effect": "deny",
       "when": "freeze",
       "reason": "release freeze: tags, publishes and releases need the operator's explicit GO"
     },
     {
       "id": "freeze-gh-release",
-      "resource": "gh release create *",
+      "match": "regex",
+      "resource": "^gh release (create|upload|edit|delete)\\b",
       "effect": "deny",
       "when": "freeze",
       "reason": "release freeze: tags, publishes and releases need the operator's explicit GO"

@@ -1,0 +1,46 @@
+{
+  "v": 1,
+  "pack": "readonly-mode",
+  "rules": [
+    {
+      "id": "readonly-shell-write",
+      "match": "regex",
+      "resource": "^(git\\s+push|git\\s+commit|git\\s+tag|git\\s+revert|git\\s+rebase|git\\s+merge|git\\s+reset|git\\s+checkout|git\\s+switch|git\\s+restore|git\\s+cherry\\-pick|git\\s+clean|git\\s+rm|git\\s+mv|git\\s+apply|git\\s+am|git\\s+stash|git\\s+worktree|git\\s+branch\\s+\\-d|git\\s+branch\\s+\\-D|git\\s+branch\\s+\\-m|git\\s+branch\\s+\\-M|gh\\s+pr\\s+merge|gh\\s+pr\\s+close|gh\\s+pr\\s+create|gh\\s+release|gh\\s+repo\\s+delete|gh\\s+issue\\s+close|gh\\s+label\\s+delete|glab\\s+mr\\s+merge|glab\\s+mr\\s+close|glab\\s+mr\\s+delete|glab\\s+issue\\s+close|glab\\s+release|npm\\s+publish|pnpm\\s+publish|bun\\s+publish|yarn\\s+publish|npm\\s+install|npm\\s+i|npm\\s+uninstall|npm\\s+ci|pnpm\\s+add|pnpm\\s+remove|pnpm\\s+update|pnpm\\s+install|pnpm\\s+i|yarn\\s+add|yarn\\s+remove|pip\\s+install|pip\\s+uninstall|uv\\s+pip\\s+install|uv\\s+pip\\s+uninstall|uv\\s+add|uv\\s+remove|cargo\\s+install|cargo\\s+add|docker\\s+run|docker\\s+build|docker\\s+push|docker\\s+rmi|docker\\s+rm|docker\\s+system\\s+prune|docker\\s+compose\\s+up|docker\\s+compose\\s+down|docker\\s+compose\\s+rm|rm|rmdir|mv|cp|ln|mkdir|touch|truncate|shred|chmod|chown|chattr|tee|install|systemctl\\s+start|systemctl\\s+stop|systemctl\\s+restart|systemctl\\s+kill|systemctl\\s+enable|systemctl\\s+disable|service|kill|killall|pkill|reboot|shutdown|poweroff|crontab|mount|umount|dd|mkfs|parted|fdisk)(\\s|$)",
+      "agents": ["plan", "review"],
+      "effect": "deny",
+      "reason": "agent is read-only: write the exact command into the plan as a build step and let the build agent (or the operator) run it"
+    },
+    {
+      "id": "readonly-inplace-edit",
+      "match": "regex",
+      "resource": "^(sed|perl)\\s(.*\\s)?-\\S*i",
+      "agents": ["plan", "review"],
+      "effect": "deny",
+      "reason": "agent is read-only: write the exact command into the plan as a build step and let the build agent (or the operator) run it"
+    },
+    {
+      "id": "readonly-http-write",
+      "match": "regex",
+      "resource": "\\s(-X|--request)\\s*(POST|PUT|PATCH|DELETE)\\b|^wget\\s.*--method=",
+      "agents": ["plan", "review"],
+      "effect": "deny",
+      "reason": "agent is read-only: write the exact command into the plan as a build step and let the build agent (or the operator) run it"
+    },
+    {
+      "id": "readonly-api-write",
+      "match": "regex",
+      "resource": "^(gh|glab) api\\b.*\\s(-X|--method)\\s*(POST|PUT|PATCH|DELETE)\\b",
+      "agents": ["plan", "review"],
+      "effect": "deny",
+      "reason": "agent is read-only: write the exact command into the plan as a build step and let the build agent (or the operator) run it"
+    },
+    {
+      "id": "readonly-edit",
+      "action": "edit",
+      "resource": "*",
+      "agents": ["review"],
+      "effect": "deny",
+      "reason": "agent 'review' is read-only: switch to the build agent to edit (the native plan agent keeps its own edit policy)"
+    }
+  ]
+}

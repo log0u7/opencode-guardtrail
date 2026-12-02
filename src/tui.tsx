@@ -73,13 +73,11 @@ export default Plugin.define({
     const [snapshot, setSnapshot] = createSignal<GuardtrailSnapshot | null>(null);
 
     const guardtrail = context.client.rpc(GuardtrailRpc);
-    const snapBySession = new Map<string, GuardtrailSnapshot>();
     let currentSession: string | null = null;
     const refresh = async (sid: string | null) => {
       if (sid === null) return;
       try {
         const snap = (await guardtrail.snapshot({})) as GuardtrailSnapshot;
-        snapBySession.set(sid, snap);
         if (currentSession === sid) setSnapshot(snap);
       } catch {
         if (currentSession === sid) setSnapshot(null);

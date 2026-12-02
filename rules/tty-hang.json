@@ -3,100 +3,67 @@
   "pack": "tty-hang",
   "rules": [
     {
-      "id": "hang-nano",
-      "resource": "nano *",
+      "id": "hang-editor",
+      "match": "regex",
+      "resource": "^(vi|vim|nvim|nano|emacs|pico|joe|micro)(\\s|$)",
+      "except": ["^emacs\\s.*--batch.*"],
       "effect": "deny",
-      "reason": "interactive editor: hangs the shell agent (use a file write instead)"
-    },
-    {
-      "id": "hang-vim",
-      "resource": "vim *",
-      "effect": "deny",
-      "reason": "interactive editor: hangs the shell agent (use a file write instead)"
-    },
-    {
-      "id": "hang-vi",
-      "resource": "vi *",
-      "effect": "deny",
-      "reason": "interactive editor: hangs the shell agent (use a file write instead)"
-    },
-    {
-      "id": "hang-emacs",
-      "resource": "emacs *",
-      "effect": "deny",
-      "reason": "interactive editor: hangs the shell agent (use a file write instead)"
+      "reason": "interactive editor: hangs the shell agent (write the file with the edit tool instead)"
     },
     {
       "id": "hang-sudo",
       "resource": "sudo *",
+      "except": ["sudo -n *", "sudo --non-interactive *"],
       "effect": "deny",
-      "reason": "sudo may prompt for a password and hang the shell agent; it also escapes the workspace guard"
+      "reason": "sudo may prompt for a password and hang the shell agent: use sudo -n (fails instead of prompting)"
     },
     {
       "id": "hang-ssh",
       "resource": "ssh *",
+      "except": ["ssh *BatchMode=yes*"],
       "effect": "deny",
-      "reason": "ssh may prompt for a password/passphrase and hang the shell agent"
+      "reason": "ssh may prompt (password, passphrase, host key) and hang the shell agent: use ssh -o BatchMode=yes (fails instead of prompting)"
     },
     {
-      "id": "hang-mysql",
-      "resource": "mysql *",
+      "id": "hang-scp",
+      "resource": "scp *",
+      "except": ["scp *BatchMode=yes*"],
       "effect": "deny",
-      "reason": "interactive SQL REPL: hangs the shell agent"
+      "reason": "scp may prompt and hang the shell agent: use scp -o BatchMode=yes"
     },
     {
       "id": "hang-psql",
       "resource": "psql *",
+      "except": ["psql *-c *", "psql *--command*", "psql *-f *", "psql *--file*"],
       "effect": "deny",
-      "reason": "interactive SQL REPL: hangs the shell agent"
+      "reason": "interactive SQL REPL: hangs the shell agent (pass the query with -c/-e or a file)"
     },
     {
-      "id": "dos-forkbomb-classic",
-      "resource": ":()*",
+      "id": "hang-mysql",
+      "resource": "mysql *",
+      "except": ["mysql *-e *", "mysql *--execute*", "mysql *<*"],
       "effect": "deny",
-      "reason": "fork bomb pattern: an agent shell must never spawn recursive processes"
+      "reason": "interactive SQL REPL: hangs the shell agent (pass the query with -c/-e or a file)"
     },
     {
-      "id": "dos-forkbomb-anywhere",
+      "id": "dos-forkbomb",
       "resource": "*:(){*",
       "effect": "deny",
-      "reason": "fork bomb pattern inside a command line (covers bash -c variants): recursive process spawning is a self-DoS"
+      "reason": "fork bomb pattern: recursive process spawning is a self-DoS"
     },
     {
-      "id": "dos-dd-zero",
-      "resource": "dd if=/dev/zero of=*",
+      "id": "dos-dd-fill",
+      "match": "regex",
+      "resource": "^dd\\s.*if=/dev/(zero|u?random)\\b",
+      "except": ["^dd\\s.*\\bcount=.*"],
       "effect": "deny",
-      "reason": "disk-fill DoS: dd from /dev/zero to an arbitrary target fills the filesystem"
-    },
-    {
-      "id": "dos-dd-urandom",
-      "resource": "dd if=/dev/urandom of=*",
-      "effect": "deny",
-      "reason": "disk-fill DoS: dd from /dev/urandom to an arbitrary target fills the filesystem"
-    },
-    {
-      "id": "dos-dd-random",
-      "resource": "dd if=/dev/random of=*",
-      "effect": "deny",
-      "reason": "disk-fill DoS: dd from /dev/random to an arbitrary target fills the filesystem"
-    },
-    {
-      "id": "dos-yes-flood",
-      "resource": "yes *",
-      "effect": "deny",
-      "reason": "unbounded output flood: yes piping into a file/command is a resource DoS"
+      "reason": "disk-fill DoS: dd from /dev/zero|random without count= fills the filesystem"
     },
     {
       "id": "dos-ping-flood",
-      "resource": "ping *-f*",
+      "resource": "ping* -f*",
       "effect": "deny",
       "reason": "ping -f is a network flood (DoS) against the target host"
-    },
-    {
-      "id": "dos-ping6-flood",
-      "resource": "ping6 *-f*",
-      "effect": "deny",
-      "reason": "ping6 -f is a network flood (DoS) against the target host"
     },
     {
       "id": "dos-hping3",
@@ -106,13 +73,14 @@
     },
     {
       "id": "dos-kill-all",
-      "resource": "kill -9 -1*",
+      "match": "regex",
+      "resource": "^kill(\\s+-s)?\\s+-?(9|KILL|SIGKILL)\\s+-1$",
       "effect": "deny",
       "reason": "kill -9 -1 terminates EVERY process the uid owns: a system-wide DoS"
     },
     {
       "id": "dos-find-delete-root",
-      "resource": "find / -*delete*",
+      "resource": "find / *-delete*",
       "effect": "deny",
       "reason": "mass-delete from filesystem root: destructive DoS"
     }

@@ -10,19 +10,15 @@
     },
     {
       "id": "opencode-systemctl",
-      "resource": "systemctl *opencode*",
+      "match": "regex",
+      "resource": "^systemctl\\b(?=.*\\s(start|stop|restart|try-restart|reload|reload-or-restart|kill|disable|enable|mask)(\\s|$)).*opencode",
       "effect": "deny",
-      "reason": "the opencode server is operator-only: never start, stop, restart or kill it"
+      "reason": "the opencode server is operator-only: never start, stop, restart or kill it (systemctl status/show stay open)"
     },
     {
       "id": "opencode-kill",
-      "resource": "pkill *opencode*",
-      "effect": "deny",
-      "reason": "the opencode server is operator-only: never start, stop, restart or kill it"
-    },
-    {
-      "id": "opencode-killall",
-      "resource": "killall *opencode*",
+      "match": "regex",
+      "resource": "^(pkill|killall)\\b.*opencode",
       "effect": "deny",
       "reason": "the opencode server is operator-only: never start, stop, restart or kill it"
     }

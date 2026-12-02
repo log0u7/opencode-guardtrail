@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readdirSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -102,11 +102,13 @@ describe("parseOptions extra branches", () => {
 });
 
 describe("contract freeze removal", () => {
-  it("setFrozen(false) renames the marker away", () => {
+  it("setFrozen(false) removes the marker and leaves no litter", () => {
     setFrozen(dir, true);
     expect(existsSync(join(dir, "freeze"))).toBe(true);
     setFrozen(dir, false);
     expect(existsSync(join(dir, "freeze"))).toBe(false);
+    expect(readdirSync(dir).filter((f) => f.startsWith("freeze"))).toEqual([]);
+    setFrozen(dir, false); // idempotent
     expect(existsSync(join(dir, "promotions.jsonl"))).toBe(false);
   });
 });

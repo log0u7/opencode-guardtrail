@@ -3,16 +3,17 @@
   "pack": "destructive",
   "rules": [
     {
-      "id": "destr-rm-rf-root",
-      "resource": "rm -rf /*",
+      "id": "destr-rm-root",
+      "match": "regex",
+      "resource": "^rm\\s(.*\\s)?-\\S*[rR]\\S*(\\s.*)?\\s(/|/\\*|~/?|\\$HOME/?|\\$\\{HOME\\}/?)(\\s.*)?$",
       "effect": "deny",
-      "reason": "recursive delete from filesystem root is destructive beyond repair"
+      "reason": "recursive delete of /, ~ or $HOME: destructive beyond repair"
     },
     {
-      "id": "destr-rm-fr-root",
-      "resource": "rm -fr /*",
+      "id": "destr-no-preserve-root",
+      "resource": "rm *--no-preserve-root*",
       "effect": "deny",
-      "reason": "recursive delete from filesystem root is destructive beyond repair"
+      "reason": "--no-preserve-root disables the last guard against deleting /"
     },
     {
       "id": "destr-mkfs",
@@ -22,19 +23,15 @@
     },
     {
       "id": "destr-dd-dev",
-      "resource": "dd of=/dev/*",
+      "resource": "dd *of=/dev/*",
+      "except": ["dd *of=/dev/null*"],
       "effect": "deny",
       "reason": "dd writing to a device node destroys its contents"
     },
     {
-      "id": "destr-shutdown",
-      "resource": "shutdown*",
-      "effect": "deny",
-      "reason": "the operator owns machine power state"
-    },
-    {
-      "id": "destr-reboot",
-      "resource": "reboot*",
+      "id": "destr-power",
+      "match": "regex",
+      "resource": "^(shutdown|reboot|poweroff|halt)\\b|^systemctl\\b.*\\s(poweroff|reboot|halt|kexec)(\\s|$)",
       "effect": "deny",
       "reason": "the operator owns machine power state"
     },
@@ -45,17 +42,18 @@
       "reason": "crontab -r purges the whole crontab non-interactively"
     },
     {
-      "id": "destr-git-clean-fdx",
-      "resource": "git clean -fdx*",
+      "id": "destr-git-clean-x",
+      "match": "regex",
+      "resource": "^git clean\\b(?=.*\\s-\\S*x)(?=.*\\s-\\S*f)",
       "effect": "deny",
-      "reason": "git clean -fdx wipes untracked files INCLUDING ignored ones (node_modules, caches, secrets)"
+      "reason": "git clean -fx wipes untracked files INCLUDING ignored ones (node_modules, caches, secrets)"
     },
     {
       "id": "destr-git-push-force",
-      "resource": "git push *--force *",
+      "match": "regex",
+      "resource": "^git push\\b.*(\\s--force(\\s|$)|\\s-[a-zA-Z]*f[a-zA-Z]*(\\s|$)|\\s\\+\\S)",
       "effect": "deny",
-      "except": ["git push *--force-with-lease*"],
-      "reason": "forced push overwrites remote history - use --force-with-lease (the safe variant is excepted)"
+      "reason": "a forced push overwrites remote history: use --force-with-lease"
     }
   ]
 }

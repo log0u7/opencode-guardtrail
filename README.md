@@ -12,6 +12,8 @@ is optional for a model. guardtrail turns them into machine-executed controls:
 - **L2 rules**: user-editable rules (shipped packs + one user file) evaluated
   by OpenCode's own permission engine. A rule denies with a readable reason,
   or asks the operator. Only ever tightens, never lowers.
+- **Agent modes**: the `readonly-mode` pack keeps `plan`/`review` agents
+  read-only on the shell too (the native plan agent only guards edits).
 - **Detection**: the same failure twice becomes a *promotion* - a candidate
   for a real control in the repos it came from (lint rule, type, test, CI
   check). Never in guardtrail itself.
@@ -23,12 +25,12 @@ cross-plugin import.
 ## Install
 
 ```sh
-opencode.json -> plugins: [{ "package": "@log0u7/opencode-guardtrail@0.1.0" }]
+opencode.json -> plugins: [{ "package": "@log0u7/opencode-guardtrail@0.2.0" }]
 ```
 
 Then restart OpenCode and run the smoke test (docs/CONFIGURATION.md).
 
 ## Dry run
 
-`guardtrail_check` with `{ "command": "git push origin v1.2.3" }` explains
-which rule would fire without running anything.
+`guardtrail_check` with `{ "command": "git push origin v1.2.3" }` (optionally
+`"agent": "plan"`) explains which rule would fire without running anything.

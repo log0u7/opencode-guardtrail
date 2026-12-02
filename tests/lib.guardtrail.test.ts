@@ -13,7 +13,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_ENV, hardenEnv } from "../src/lib/env.js";
 import { match } from "../src/lib/wildcard.js";
-import { compose, decide, validate, STRENGTH, type RuleInput } from "../src/lib/rules.js";
+import {
+  compose,
+  decide,
+  splitCommand,
+  stripPrefix,
+  validate,
+  STRENGTH,
+  type RuleInput,
+} from "../src/lib/rules.js";
+import { DEFAULT_PACKS } from "../src/options.js";
+import { listPromotions, openStore, record, RETENTION_MS } from "../src/lib/store.js";
 import { head } from "../src/lib/command.js";
 import { createRuleset } from "../src/lib/ruleset.js";
 
@@ -312,12 +322,184 @@ describe("the last uncovered branches", () => {
   });
 });
 
-describe("options longTaskMs", () => {
-  it("accepts positive integers, rejects zero/negative/non-integer", async () => {
-    const { parseOptions } = await import("../src/options.js");
-    expect((await parseOptions({ longTaskMs: 300_000 })).longTaskMs).toBe(300_000);
-    expect(() => parseOptions({ longTaskMs: 0 })).toThrow(/longTaskMs/);
-    expect(() => parseOptions({ longTaskMs: -5 })).toThrow(/longTaskMs/);
-    expect(() => parseOptions({ longTaskMs: 1.5 })).toThrow(/longTaskMs/);
+describe("the shipped packs (regression table: false positives AND bypasses)", () => {
+  const packs = () =>
+    createRuleset({
+      packs: [...DEFAULT_PACKS],
+      rulesFile: join(dir, "none.json"),
+      inline: [],
+      packDir: join(process.cwd(), "rules"),
+      onInvalid: () => {},
+    }).current();
+  const fired = (cmd: string, frozen = true, agent = "build") =>
+    decide("shell", splitCommand(cmd), packs(), frozen, agent)?.id ?? null;
+
+  it.each([
+    // must fire
+    ["rm -rf /", "destr-rm-root"],
+    ["rm -fr ~", "destr-rm-root"],
+    ["rm -r -f $HOME/", "destr-rm-root"],
+    ["git push -f origin main", "destr-git-push-force"],
+    ["git push origin +main", "destr-git-push-force"],
+    ["git push origin main --force", "destr-git-push-force"],
+    ["git clean -xdf", "destr-git-clean-x"],
+    ["dd if=disk.img of=/dev/sda bs=4M", "destr-dd-dev"],
+    ["systemctl --user restart opencode", "opencode-systemctl"],
+    ["FOO=1 timeout 60 git tag v1", "freeze-git-tag"],
+    ["env -u X git push --tags", "freeze-push-tags"],
+    ["bun publish", "freeze-publish"],
+    ["gh release upload v1 a.tgz", "freeze-gh-release"],
+    ["ssh ricinus uptime", "hang-ssh"],
+    ["nvim src/x.ts", "hang-editor"],
+    ["opencode serve --port 4096", "spawn-opencode"],
+    ["kill -s KILL -1", "dos-kill-all"],
+    ["ping -f 10.0.0.1", "dos-ping-flood"],
+  ])("%s -> %s", (cmd, id) => {
+    expect(fired(cmd)).toBe(id);
+  });
+
+  it.each([
+    // must NOT fire (the false positives of the 0.1.x packs)
+    "rm -rf /tmp/build",
+    "rm -rf ./dist",
+    "git push --force-with-lease",
+    "git push --follow-tags", // not frozen below
+    "git clean -fd",
+    "dd if=x of=/dev/null",
+    "dd if=/dev/zero of=f.img bs=1M count=8",
+    "systemctl --user status opencode",
+    "ping srv-fr1.lan",
+    "ping -c 1 host",
+    "ssh -o BatchMode=yes ricinus uptime",
+    "sudo -n systemctl status nginx",
+    "psql -h db -c 'select 1'",
+    "mysql -e 'select 1'",
+    "yes | pnpm dlx create-x",
+    "emacs --batch -l x.el",
+    "kill -9 -10",
+    "git tag",
+    "git tag -l 'v*'",
+  ])("%s -> nothing", (cmd) => {
+    expect(fired(cmd, false)).toBeNull();
+  });
+
+  it("readonly-mode: plan/review only, reads stay open", () => {
+    for (const cmd of ["sed -i s/a/b/ f", "git branch -D x", "tee out.txt", "git switch main"])
+      expect(fired(cmd, false, "plan")).toMatch(/^readonly-/);
+    for (const cmd of ["cat f", "git log -5", "rg x src", "git diff", "sed -n 1p f"])
+      expect(fired(cmd, false, "plan")).toBeNull();
+    expect(fired("sed -i s/a/b/ f", false, "build")).toBeNull();
+  });
+});
+
+describe("stripPrefix + splitCommand", () => {
+  it.each([
+    ["FOO=1 git tag v1", "git tag v1"],
+    ["env -i A=b git tag v1", "git tag v1"],
+    ["timeout -s KILL 5 vim x", "vim x"],
+    ["nice -n 10 reboot", "reboot"],
+    ["nohup opencode serve", "opencode serve"],
+    ["git tag v1", "git tag v1"],
+  ])("%s -> %s", (raw, out) => {
+    expect(stripPrefix(raw)).toBe(out);
+  });
+  it("splits on && || ; | and newlines", () => {
+    expect(splitCommand("a && b || c; d | e\nf")).toEqual(["a", "b", "c", "d", "e", "f"]);
+  });
+});
+
+describe("rule validation: match, agents, regex", () => {
+  it("rejects a regex that does not compile, a bad match, non-array agents, duplicates", () => {
+    expect(() =>
+      validate({ rules: [{ id: "x", match: "regex", resource: "(", reason: "r" }] }, "u"),
+    ).toThrow(/u rule #0 \(x\): invalid regex/);
+    expect(() =>
+      validate({ rules: [{ id: "x", match: "re", resource: "a", reason: "r" }] }, "u"),
+    ).toThrow(/match must be glob\|regex/);
+    expect(() =>
+      validate({ rules: [{ id: "x", agents: "plan", resource: "a", reason: "r" }] }, "u"),
+    ).toThrow(/agents must be an array/);
+    expect(() =>
+      validate(
+        {
+          rules: [
+            { id: "x", resource: "a", reason: "r" },
+            { id: "x", resource: "b", reason: "r" },
+          ],
+        },
+        "u",
+      ),
+    ).toThrow(/duplicate id/);
+  });
+  it("agents scopes a rule; compose compiles once", () => {
+    const rules = compose([
+      {
+        source: "t",
+        rules: [{ id: "p", resource: "make *", effect: "deny", reason: "r", agents: ["plan"] }],
+      },
+    ]);
+    expect(rules[0]?.test).toBeInstanceOf(RegExp);
+    expect(decide("shell", ["make all"], rules, false, "plan")?.id).toBe("p");
+    expect(decide("shell", ["make all"], rules, false, "build")).toBeNull();
+  });
+});
+
+describe("ruleset caching", () => {
+  it("returns the SAME composed array while the user file is unchanged", () => {
+    const file = join(dir, "u.json");
+    writeFileSync(file, JSON.stringify({ v: 1, rules: [{ id: "a", resource: "x", reason: "r" }] }));
+    const rs = createRuleset({
+      packs: [],
+      rulesFile: file,
+      inline: [],
+      packDir: dir,
+      onInvalid: () => {},
+    });
+    const first = rs.current();
+    expect(rs.current()).toBe(first); // no recomposition, no recompilation
+    unlinkSync(file);
+    expect(rs.current()).toHaveLength(0);
+    expect(rs.status().error).toBeNull();
+  });
+  it("a deleted invalid user file clears its error", () => {
+    const file = join(dir, "u.json");
+    writeFileSync(file, "{not json");
+    const warns: string[] = [];
+    const rs = createRuleset({
+      packs: [],
+      rulesFile: file,
+      inline: [],
+      packDir: dir,
+      onInvalid: (m) => warns.push(m),
+    });
+    expect(rs.status().error).not.toBeNull();
+    expect(warns).toHaveLength(1);
+    unlinkSync(file);
+    expect(rs.status().error).toBeNull();
+  });
+});
+
+describe("store: retention window + single-query list", () => {
+  it("an occurrence older than RETENTION_MS does not count toward a recurrence", () => {
+    const db = openStore(join(dir, "g.db"));
+    try {
+      const now = 10 * RETENTION_MS;
+      const o = { signature: "s", sessionID: "a", agent: "b", sample: "x" };
+      expect(record(db, { ...o, ts: now - RETENTION_MS - 1 }, 2)).toBeNull();
+      expect(record(db, { ...o, ts: now }, 2)).toBeNull(); // the old one is out of the window
+      expect(record(db, { ...o, ts: now + 1 }, 2)?.count).toBe(2);
+      expect(listPromotions(db)).toEqual([
+        {
+          id: expect.stringMatching(/^gt-/),
+          signature: "s",
+          created_at: now + 1,
+          count: 2,
+          sample: "x",
+          live: 3,
+        },
+      ]);
+    } finally {
+      db.close();
+    }
   });
 });
