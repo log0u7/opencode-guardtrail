@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Promotion } from "./store.js";
 
@@ -12,10 +12,10 @@ export function setFrozen(d: string, on: boolean): void {
     writeFileSync(file, "", { flag: "w", mode: 0o600 });
     return;
   }
-  if (existsSync(file)) renameSync(file, `${file}.off.${Date.now()}`);
+  rmSync(file, { force: true });
 }
 
-/** One JSONL line per promotion (atomic append at the caller). */
+/** One JSONL line per promotion (a single O_APPEND write). */
 export function appendPromotion(d: string, p: Promotion): void {
   writeFileSync(join(d, "promotions.jsonl"), `${JSON.stringify({ v: 1, ...p })}\n`, {
     flag: "a",

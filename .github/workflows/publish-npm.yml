@@ -50,6 +50,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The v0.2.0 tag of 2026-12-01 pointed at a package.json still at 0.1.0:
+      # a tag never publishes a version it does not name.
+      - name: Tag matches package.json
+        run: |
+          VER="$(node -p "require('./package.json').version")"
+          if [ "v$VER" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME != package.json v$VER - the tag must not publish"
+            exit 1
+          fi
+
       - name: Use Node.js 24.x
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:

@@ -1,5 +1,16 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { GuardtrailOptions } from "./types.js";
+
+/** The shipped packs loaded when options.packs is absent (all of them). */
+export const DEFAULT_PACKS = [
+  "opencode-ops",
+  "release-freeze",
+  "tty-hang",
+  "agent-spawn",
+  "destructive",
+  "readonly-mode",
+] as const;
 
 /** The default data dir: XDG_DATA_HOME|~/.local/share + /opencode-guardtrail
  * (same layout as the other log0u7 plugins). */
@@ -7,7 +18,12 @@ export function defaultDataDir(): string {
   const dataHome = process.env.XDG_DATA_HOME || join(homedir(), ".local", "share");
   return join(dataHome, "opencode-guardtrail");
 }
-import type { GuardtrailOptions } from "./types.js";
+
+/** The default user rules file: XDG_CONFIG_HOME|~/.config + /opencode/guardtrail.rules.json. */
+export function defaultRulesFile(): string {
+  const configHome = process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
+  return join(configHome, "opencode", "guardtrail.rules.json");
+}
 
 /** Options = the plugin options object from the host config. Unknown keys are
  * ignored (the host passes its own extras), wrong types throw naming the
@@ -60,12 +76,6 @@ export function parseOptions(raw: unknown): GuardtrailOptions {
       throw new Error("opencode-guardtrail: options.promoteAt must be an integer >= 2");
     }
     out.promoteAt = o.promoteAt as number;
-  }
-  if (o.longTaskMs !== undefined) {
-    if (!Number.isInteger(o.longTaskMs) || (o.longTaskMs as number) <= 0) {
-      throw new Error("opencode-guardtrail: options.longTaskMs must be a positive integer");
-    }
-    out.longTaskMs = o.longTaskMs as number;
   }
   if (o.icons !== undefined && typeof o.icons !== "boolean") {
     throw new Error("opencode-guardtrail: options.icons must be a boolean");

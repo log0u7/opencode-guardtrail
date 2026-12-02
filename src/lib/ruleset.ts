@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { compose, validate, type Rule, type RuleInput } from "./rules.js";
 
 export type RulesetOptions = {
@@ -12,65 +11,76 @@ export type RulesetOptions = {
 };
 
 export type Ruleset = {
-  /** Re-stats the user rulesFile; reloads when its mtime changed. */
+  /** One statSync of the user rulesFile; recomposes (and recompiles) only when its mtime changed. */
   current(): Rule[];
   status(): { rules: number; sources: string[]; error: string | null };
 };
 
+/** mtime of the user file, or null when it does not exist (one syscall). */
+function mtimeOf(file: string): number | null {
+  try {
+    return statSync(file).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
 export function createRuleset(o: RulesetOptions): Ruleset {
-  const packDir = o.packDir ?? join(dirname(fileURLToPath(import.meta.url)), "..", "rules");
-  // Packs read ONCE at setup: fail fast (like the nano-ontology load-time check).
-  const packLayers: Array<{ source: string; rules: RuleInput[] }> = [];
-  for (const pack of o.packs) {
-    const file = join(packDir, `${pack}.json`);
+  // Packs + inline read and validated ONCE at setup: fail fast (the
+  // nano-ontology load-time check).
+  const packLayers: Array<{ source: string; rules: RuleInput[] }> = o.packs.map((pack) => {
+    const file = join(o.packDir, `${pack}.json`);
     if (!existsSync(file)) throw new Error(`guardtrail: pack not found: ${pack} (${file})`);
-    packLayers.push({
+    return {
       source: `pack:${pack}`,
       rules: validate(JSON.parse(readFileSync(file, "utf8")), `pack ${pack}`),
-    });
-  }
-  const inlineLayer = { source: "inline", rules: o.inline };
-  for (const rule of o.inline) {
-    // Validate inline rules too (compose accepts them raw otherwise).
-    validate({ rules: [rule] }, "inline");
-  }
+    };
+  });
+  const inlineLayer = { source: "inline", rules: validate({ rules: o.inline }, "inline") };
 
-  let lastValidated: { mtime: number; rules: RuleInput[] } | null = null;
+  // The user layer: the last VALID rules + the mtime they were read at.
+  let userRules: RuleInput[] = [];
+  let userMtime: number | null = null;
   let userError: string | null = null;
+  let composed: Rule[] = compose([...packLayers, inlineLayer]);
 
-  const userLayer = (): { source: string; rules: RuleInput[] } | null => {
-    if (!existsSync(o.rulesFile)) return null;
-    const mtime = statSync(o.rulesFile).mtimeMs;
-    if (lastValidated && lastValidated.mtime === mtime) {
-      return { source: "user", rules: lastValidated.rules };
-    }
-    try {
-      const raw = JSON.parse(readFileSync(o.rulesFile, "utf8"));
-      const rules = validate(raw, o.rulesFile);
-      lastValidated = { mtime, rules };
+  const refresh = (): void => {
+    const mtime = mtimeOf(o.rulesFile);
+    if (mtime === userMtime) return;
+    userMtime = mtime;
+    if (mtime === null) {
+      // File removed: back to packs + inline, no stale error.
+      userRules = [];
       userError = null;
-      return { source: "user", rules };
-    } catch (error) {
-      // Fail-safe: KEEP the previous valid set, warn once per mtime.
-      userError = error instanceof Error ? error.message : String(error);
-      lastValidated = { mtime, rules: lastValidated?.rules ?? [] };
-      o.onInvalid(userError);
-      return lastValidated.rules.length > 0 ? { source: "user", rules: lastValidated.rules } : null;
+    } else {
+      try {
+        userRules = validate(JSON.parse(readFileSync(o.rulesFile, "utf8")), o.rulesFile);
+        userError = null;
+      } catch (error) {
+        // Fail-safe: KEEP the previous valid user rules, warn once per mtime.
+        userError = error instanceof Error ? error.message : String(error);
+        o.onInvalid(userError);
+      }
     }
+    composed = compose([
+      ...packLayers,
+      ...(userRules.length > 0 ? [{ source: "user", rules: userRules }] : []),
+      inlineLayer,
+    ]);
   };
 
   return {
     current(): Rule[] {
-      const layers = [...packLayers];
-      const user = userLayer();
-      if (user) layers.push(user);
-      layers.push(inlineLayer);
-      return compose(layers);
+      refresh();
+      return composed;
     },
     status() {
-      const rules = this.current();
-      const sources = [...new Set(rules.map((r) => r.source))];
-      return { rules: rules.length, sources, error: userError };
+      refresh();
+      return {
+        rules: composed.length,
+        sources: [...new Set(composed.map((r) => r.source))],
+        error: userError,
+      };
     },
   };
 }

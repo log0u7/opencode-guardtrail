@@ -5,43 +5,56 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - The filesystem contract v0.2 (the design frozen here)
+## [0.2.0] - Unreleased
 
-### Planned - the cross-plugin synergies (the contract files, no cross-plugin import)
-
-The `dataDir` files are the contract: `promotions.jsonl` (the source), `freeze`
-(the marker), `enforced.jsonl` (the treated registry), `inbox/` (v1 RESERVED -
-the requests destination). Who is present reacts:
-
-- **With opencode-mesh present:**
-  - a promotion event = a `fyi` mesh-mail to the operator (cross-host alert:
-    the loop detected on one host is visible from the other - the 43h silent
-    class never again);
-  - `/guardtrail freeze on` = a fleet broadcast: every host writes its own
-    `freeze` marker (a release freeze = the whole fleet in one gesture);
-  - the guardtrail state rides `mesh_board_set` (the orchestrator sees the
-    guardrails cross-host: who is frozen, who loops).
-- **With opencode-memory present:**
-  - a promotion event = a lesson-candidate suggestion (fyi to the agent:
-    "recurring failure xN - distill a lesson"): the circuit breaker closes
-    the learning loop (the model itself learns what loops);
-  - an enforced promotion (turned into a lint rule/test/CI check) = a
-    `memory_save fact`: the pattern stays documented after the fix;
-  - recurring lessons in memory = rule candidates: `guardtrail_check`
-    queries the memory for the patterns worth a deny/ask.
-- **Fleet-wide occurrence counting:** the signatures are host-agnostic
-  hashes - the mesh aggregates occurrences across hosts, so `promoteAt=2`
-  counts the fleet (the brainforge class: failures SPLIT across hosts were
-  never counted).
-
-The rule stands: guardtrail never imports a sibling. It writes the files;
-the present plugins react. Alone, guardtrail already works; with the mesh it
-alerts cross-host; with memory it learns; **with both = detect, alert,
-learn, freeze as a fleet.**
-
-## [0.1.0] - Unreleased
+First published version (the v0.1.0 and v0.2.0 tags of 2026-12-01 never
+reached npm; v0.2.0 is re-tagged on the release commit).
 
 ### Added
 
-- The guardrail scaffold: L1 environment hardening, L2 user-editable rules, recurrence detection.
+- L1: the shell environment is hardened at hook time (`GIT_EDITOR=true`,
+  `PAGER=cat`, `CI=1`, ...): interactive hangs are impossible.
+- L2: user-editable rules evaluated through OpenCode's permission engine
+  (deny with a readable reason, or ask the operator); shipped packs
+  `opencode-ops`, `release-freeze`, `tty-hang`, `agent-spawn`, `destructive`,
+  `readonly-mode`; one hot-reloaded user file; inline rules.
+- Rule fields `match: "regex"` and `agents: [...]`; every pattern is
+  validated and compiled at load; duplicate ids in one file are rejected.
+- Matching on the raw command AND without its `VAR=value` prefixes and
+  wrappers (`env`, `nice`, `nohup`, `time`, `timeout <n>`, ...).
+- Detection: the same failure `promoteAt` times within 30 days = a promotion
+  (`promotions.jsonl`, plugin.log, `guardtrail_status`, the TUI).
+- `guardtrail_check` (dry run, optional `agent`), the TUI sidebar and
+  `/guardtrail` commands (status, promotions, rules, check, freeze on|off).
+- The publish workflow refuses a tag that does not match package.json.
 
+### Changed
+
+- The plan/review read-only enforcement is the `readonly-mode` pack (user
+  editable, `agents`-scoped) instead of hardcoded lists.
+- Packs: precise patterns (no more `rm -rf /tmp/x`, `ping srv-fr1`,
+  `systemctl status opencode`, `ssh -o BatchMode=yes`, `psql -c` false
+  positives; `git push -f`, `dd ... of=/dev/sda`, `bun publish` now caught).
+- A deny signature is `<action>|denied:<rule id>` (the rule is the loop).
+
+### Removed
+
+- The plan-mode system preamble (the native plan agent already carries its
+  instructions; ours contradicted its plan-dir allowance and cost tokens on
+  every request).
+- The edit deny for the native `plan` agent (it blocked the plan directory
+  the host allows).
+- The `longTaskMs` option and the plugin.log detach hint (unused threshold,
+  nobody read the hint; OpenCode's background notice already guides the agent).
+
+### Fixed
+
+- A chained command (`ls && rm -rf x`) no longer hides a write from a
+  read-only agent (every parsed command is checked, not the first one).
+- The tools registration is disposed with the plugin (no duplicate tools after
+  a reload).
+- Detection can never break a tool call (store errors are logged).
+- `freeze off` removes the marker instead of leaving `freeze.off.<ts>` files.
+- A deleted invalid user rules file clears its error.
+- Rules are composed and compiled once per user-file change (was: per
+  evaluation), promotions listed in one query (was: N+1).

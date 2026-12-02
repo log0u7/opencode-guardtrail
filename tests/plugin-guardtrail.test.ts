@@ -39,10 +39,11 @@ type Captured = {
   }>;
   rpcHandlers: Record<string, (input: unknown) => Promise<unknown>>;
   storage: Map<string, unknown>;
+  disposed: string[];
 };
 
 function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured } {
-  const cap: Captured = { tools: [], rpcHandlers: {}, storage: new Map() };
+  const cap: Captured = { tools: [], rpcHandlers: {}, storage: new Map(), disposed: [] };
   const hooks: Record<string, (cb: never) => Hook> = {
     "create.before": (cb) => {
       cap.shell = cb as unknown as ShellHook;
@@ -69,13 +70,19 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
     permission: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     tool: {
       hook: async (name: string, cb: never) => hooks[name]?.(cb),
-      transform: async (fn: (editor: { add: (t: never) => void }) => void) =>
+      transform: async (fn: (editor: { add: (t: never) => void }) => void) => {
         fn({
           add: (spec: never) => {
             const s = spec as { name: string; execute: Captured["tools"][0]["execute"] };
             cap.tools.push({ name: s.name, execute: s.execute });
           },
-        }),
+        });
+        return {
+          dispose: async () => {
+            cap.disposed.push("tools");
+          },
+        };
+      },
     },
     rpc: {
       register: async (
@@ -127,7 +134,7 @@ describe("guardtrail L2 evaluate hook", () => {
       const ev: PermEvent = { sessionID: "s1", action: "shell", resources: [cmd], effect: "allow" };
       cap.perm?.(Object.assign(ev, { agent: "plan" }));
       expect(ev.effect).toBe("deny");
-      expect(String(ev.message)).toContain("Reformulate");
+      expect(String(ev.message)).toContain("guardtrail (readonly-");
       expect(String(ev.message)).toContain("build step");
     }
     for (const cmd of [
@@ -145,17 +152,33 @@ describe("guardtrail L2 evaluate hook", () => {
     await cleanup?.();
   });
 
-  it("the plan-mode contract rides the context in a readonly mode only", async () => {
+  it("no plan-mode preamble: the native plan agent owns its instructions (0 tokens added)", async () => {
     const { ctx, cap } = fakeCtx();
     const cleanup = await GuardtrailV2.setup(ctx as never);
-    const sys: Array<{ type: string; text: string }> = [];
-    cap.context?.({ agent: "plan", system: sys });
-    expect(sys.some((p) => p.text.includes("READ-ONLY mode"))).toBe(true); // the contract rides
-    expect(sys.some((p) => p.text.includes("mesh"))).toBe(true); // the communication stays open
-    const sys2: Array<{ type: string; text: string }> = [];
-    cap.context?.({ agent: "build", system: sys2 });
-    expect(sys2).toEqual([]); // the build agent keeps its full surface
+    expect(cap.context).toBeUndefined(); // no session context hook registered
     await cleanup?.();
+  });
+
+  it("a chained command cannot hide a write from a read-only agent", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const ev: PermEvent = {
+      sessionID: "s1",
+      action: "shell",
+      resources: ["ls -la", "rm -rf build"],
+      effect: "allow",
+    };
+    cap.perm?.(Object.assign(ev, { agent: "plan" }));
+    expect(ev.effect).toBe("deny");
+    expect(String(ev.message)).toContain("guardtrail (readonly-shell-write)");
+    await cleanup?.();
+  });
+
+  it("every registration is disposed (no duplicate tools after a reload)", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    await cleanup?.();
+    expect(cap.disposed).toEqual(["tools"]);
   });
 
   it("resources list: the second command still fires; configured deny stays deny", async () => {
@@ -344,7 +367,7 @@ describe("recurrence detection", () => {
     const jsonl = existsSync(join(dir, "promotions.jsonl"))
       ? readFileSync(join(dir, "promotions.jsonl"), "utf8")
       : "";
-    expect(jsonl).toContain('"signature":"shell|systemctl restart|denied:opencode-systemctl"');
+    expect(jsonl).toContain('"signature":"shell|denied:opencode-systemctl"');
     expect(jsonl.split("\n").filter((l) => l.trim().length > 0)).toHaveLength(1);
     await cleanup?.();
   });
@@ -548,8 +571,8 @@ describe("formatter branches (the overflow and closed lines)", () => {
   });
 });
 
-describe("the detach hint (0.1.x)", () => {
-  it("the FIRST long-fg hint rides plugin.log, the 2nd gets promoted", async () => {
+describe("backgrounded foreground commands", () => {
+  it("the 2nd backgrounded run of the same head = 1 promotion, no plugin.log hint", async () => {
     const { ctx, cap } = fakeCtx();
     const cleanup = await GuardtrailV2.setup(ctx as never);
     const running = (command: string) => ({
@@ -561,36 +584,31 @@ describe("the detach hint (0.1.x)", () => {
       result: { output: { exitCode: null }, metadata: { status: "running" } },
     });
     cap.after?.(running("pnpm verify"));
-    const log = existsSync(join(dir, "plugin.log"))
-      ? readFileSync(join(dir, "plugin.log"), "utf8")
-      : "";
-    expect(log).toContain("long foreground task");
-    expect(log).toContain("nohup");
-    // La 2e occurrence du même signature = la promotion (le déjà couvert).
+    expect(existsSync(join(dir, "promotions.jsonl"))).toBe(false);
     cap.after?.(running("pnpm verify"));
-    // Une AUTRE signature long-fg = son propre hint (le set par signature).
     cap.after?.(running("cargo build"));
-    const jsonl = readFileSync(join(dir, "promotions.jsonl"), "utf8");
-    expect(jsonl).toContain('"signature":"shell|pnpm verify|backgrounded"');
+    const lines = readFileSync(join(dir, "promotions.jsonl"), "utf8").trim().split("\n");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('"signature":"shell|pnpm verify|backgrounded"');
+    const log = readFileSync(join(dir, "plugin.log"), "utf8");
+    expect(log).not.toContain("long foreground task");
     await cleanup?.();
   });
 });
 
 describe("the agent-mode enforcement (0.2.0)", () => {
-  it("a plan agent edit -> deny with the switch instruction", async () => {
+  it("a plan agent edit is left to the native plan policy (its plan dir stays writable)", async () => {
     const { ctx, cap } = fakeCtx();
     const cleanup = await GuardtrailV2.setup(ctx as never);
     const event: PermEvent = {
       sessionID: "s1",
       agent: "plan",
       action: "edit",
-      resources: ["/tmp/file.ts"],
-      effect: "allow",
+      resources: ["/home/u/.opencode/plan/plan.md"],
+      effect: "allow", // the native plan agent allows its own plan dir
     };
     cap.perm?.(event);
-    expect(event.effect).toBe("deny");
-    expect(String(event.message)).toContain("guardtrail (agent-mode): agent 'plan' is read-only");
-    expect(String(event.message)).toContain("switch to the build agent");
+    expect(event.effect).toBe("allow");
     await cleanup?.();
   });
 
@@ -600,7 +618,7 @@ describe("the agent-mode enforcement (0.2.0)", () => {
     const review = {
       sessionID: "s1",
       agent: "review",
-      action: "write",
+      action: "edit",
       resources: ["f.ts"],
       effect: "allow",
     };
