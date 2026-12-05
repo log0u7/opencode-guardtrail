@@ -33,6 +33,9 @@ type Captured = {
   perm?: PermHook;
   after?: AfterHook;
   context?: (input: { agent?: string; system: Array<{ type: string; text: string }> }) => void;
+  eventSubscribe?: { types?: readonly string[]; signal?: AbortSignal };
+  sessionApi: { interrupt: Array<unknown>; compact: Array<unknown>; prompt: Array<unknown> };
+  pushTextEvent: (data: { sessionID: string; text: string }) => Promise<void>;
   tools: Array<{
     name: string;
     execute: (args: Record<string, unknown>) => Promise<{ content: string }>;
@@ -43,7 +46,14 @@ type Captured = {
 };
 
 function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured } {
-  const cap: Captured = { tools: [], rpcHandlers: {}, storage: new Map(), disposed: [] };
+  const cap: Captured = {
+    tools: [],
+    rpcHandlers: {},
+    storage: new Map(),
+    disposed: [],
+    sessionApi: { interrupt: [], compact: [], prompt: [] },
+    pushTextEvent: async () => {},
+  };
   const hooks: Record<string, (cb: never) => Hook> = {
     "create.before": (cb) => {
       cap.shell = cb as unknown as ShellHook;
@@ -66,7 +76,57 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
     options: { dataDir: dir },
     location: { directory: "/tmp", project: { id: "p", directory: "/tmp", canonical: "/tmp" } },
     shell: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
-    session: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
+    session: {
+      hook: async (name: string, cb: never) => hooks[name]?.(cb),
+      interrupt: async (input: unknown) => {
+        cap.sessionApi.interrupt.push(input);
+      },
+      compact: async (input: unknown) => {
+        cap.sessionApi.compact.push(input);
+      },
+      prompt: async (input: unknown) => {
+        cap.sessionApi.prompt.push(input);
+      },
+    },
+    event: {
+      subscribe: (input?: { types?: readonly string[]; signal?: AbortSignal }) => {
+        if (input) cap.eventSubscribe = input;
+        const buffer: Array<{ type: string; data: unknown }> = [];
+        const waiters: Array<(r: IteratorResult<unknown>) => void> = [];
+        let closed = false;
+        const wake = () => {
+          if (buffer.length === 0 && !closed) return; // no spurious wake: an empty open stream waits
+          const w = waiters.shift();
+          if (w)
+            w(
+              buffer.length > 0
+                ? { value: buffer.shift(), done: false }
+                : { value: undefined, done: true },
+            );
+        };
+        cap.pushTextEvent = async (data) => {
+          buffer.push({ type: "session.text.ended", data });
+          wake();
+        };
+        input?.signal?.addEventListener("abort", () => {
+          closed = true;
+          wake();
+        });
+        const iterable: AsyncIterable<unknown> = {
+          [Symbol.asyncIterator]() {
+            return {
+              next: () =>
+                buffer.length > 0
+                  ? Promise.resolve({ value: buffer.shift(), done: false })
+                  : closed
+                    ? Promise.resolve({ value: undefined, done: true })
+                    : new Promise<IteratorResult<unknown>>((resolve) => waiters.push(resolve)),
+            };
+          },
+        };
+        return iterable;
+      },
+    },
     permission: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     tool: {
       hook: async (name: string, cb: never) => hooks[name]?.(cb),
@@ -179,6 +239,22 @@ describe("guardtrail L2 evaluate hook", () => {
     const cleanup = await GuardtrailV2.setup(ctx as never);
     await cleanup?.();
     expect(cap.disposed).toEqual(["tools"]);
+  });
+
+  it("the degeneration watch: the loop text remediates, the healthy text does not", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    expect(cap.eventSubscribe?.types).toEqual(["session.text.ended"]); // the durable text event
+    await cap.pushTextEvent({ sessionID: "s9", text: "the the the the the the" });
+    await new Promise((r) => setTimeout(r, 50)); // the fire-and-forget consumer
+    expect(cap.sessionApi.interrupt).toHaveLength(1);
+    expect(cap.sessionApi.compact).toHaveLength(1);
+    expect(cap.sessionApi.prompt).toHaveLength(1);
+    expect(JSON.stringify(cap.sessionApi.prompt[0])).toContain("s9");
+    await cap.pushTextEvent({ sessionID: "s9", text: "the plan is solid and the tests pass" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(cap.sessionApi.interrupt).toHaveLength(1); // the healthy text: nothing
+    await cleanup?.();
   });
 
   it("resources list: the second command still fires; configured deny stays deny", async () => {
