@@ -8,6 +8,7 @@ import { head } from "./lib/command.js";
 import { createRuleset, type Ruleset } from "./lib/ruleset.js";
 import { record, listPromotions, openStore, type StoreDb } from "./lib/store.js";
 import { decide, ruleMessage, RULE_MESSAGE_RE, splitCommand, STRENGTH } from "./lib/rules.js";
+import { createDegenerationGuard } from "./lib/degeneration.js";
 import { hardenEnv } from "./lib/env.js";
 import { DEFAULT_PACKS, defaultDataDir, defaultRulesFile, parseOptions } from "./options.js";
 import { pluginWarn } from "./lib/plugin-log.js";
@@ -106,6 +107,55 @@ export const GuardtrailV2 = Plugin.define({
         sample: command,
       });
     });
+
+    // ---- Degeneration detection + remediation (v0.2.x) ----------------------
+    // The durable `session.text.ended` event carries the assembled assistant
+    // text: a repetition loop ("the the the...") is checked there, and the
+    // bounded remediation (interrupt -> compact -> prompt) heals the session.
+    // The watch rides the memory plugin's reconnect pattern: a dead stream
+    // retries with a doubling backoff, the dispose aborts it.
+    const degenerationController = new AbortController();
+    const degeneration = createDegenerationGuard(
+      {
+        interrupt: (input) => ctx.session.interrupt(input),
+        compact: (input) => ctx.session.compact(input),
+        prompt: (input) => ctx.session.prompt(input),
+      },
+      (sample) =>
+        recordFailure({
+          signature: "gen|repetition-loop",
+          sessionID: "",
+          agent: "",
+          ts: Date.now(),
+          sample,
+        }),
+    );
+    void (async () => {
+      let delay = 1_000;
+      while (!degenerationController.signal.aborted) {
+        try {
+          for await (const event of ctx.event.subscribe({
+            types: ["session.text.ended"],
+            signal: degenerationController.signal,
+          })) {
+            delay = 1_000; // a live stream resets the backoff
+            const data = (event as { data?: { sessionID?: unknown; text?: unknown } }).data;
+            if (typeof data?.sessionID !== "string" || typeof data.text !== "string") continue;
+            if (await degeneration.handle(data.text, data.sessionID)) {
+              pluginWarn(dataDir, `degeneration remediated: ${data.sessionID}`);
+            }
+          }
+        } catch (error) {
+          if (degenerationController.signal.aborted) break;
+          pluginWarn(
+            dataDir,
+            `degeneration watch died: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        delay = Math.min(delay * 2, 60_000);
+      }
+    })();
 
     // ---- Shared read models (tools + RPC) ------------------------------------
     const openPromotions = () => {
@@ -228,6 +278,7 @@ export const GuardtrailV2 = Plugin.define({
     TAG(`active: ${ruleset.status().rules} rules`);
 
     return async () => {
+      degenerationController.abort();
       await shell.dispose();
       await perm.dispose();
       await after.dispose();
