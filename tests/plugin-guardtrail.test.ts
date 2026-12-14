@@ -34,6 +34,7 @@ type Captured = {
   after?: AfterHook;
   context?: (input: { agent?: string; system: Array<{ type: string; text: string }> }) => void;
   eventSubscribe?: { types?: readonly string[]; signal?: AbortSignal };
+  updated: Array<{ id: string; description: string }>;
   sessionApi: { interrupt: Array<unknown>; compact: Array<unknown>; prompt: Array<unknown> };
   pushTextEvent: (data: { sessionID: string; text: string }) => Promise<void>;
   tools: Array<{
@@ -53,6 +54,7 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
     disposed: [],
     sessionApi: { interrupt: [], compact: [], prompt: [] },
     pushTextEvent: async () => {},
+    updated: [],
   };
   const hooks: Record<string, (cb: never) => Hook> = {
     "create.before": (cb) => {
@@ -130,11 +132,21 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
     permission: { hook: async (name: string, cb: never) => hooks[name]?.(cb) },
     tool: {
       hook: async (name: string, cb: never) => hooks[name]?.(cb),
-      transform: async (fn: (editor: { add: (t: never) => void }) => void) => {
+      transform: async (
+        fn: (editor: {
+          add: (t: never) => void;
+          update: (id: string, fn: (tool: { description?: string }) => void) => void;
+        }) => void,
+      ) => {
         fn({
           add: (spec: never) => {
             const s = spec as { name: string; execute: Captured["tools"][0]["execute"] };
             cap.tools.push({ name: s.name, execute: s.execute });
+          },
+          update: (id, fn) => {
+            const tool = { description: `Spawn a subagent for ${id}.` };
+            fn(tool);
+            cap.updated.push({ id, description: tool.description ?? "" });
           },
         });
         return {
@@ -254,6 +266,28 @@ describe("guardtrail L2 evaluate hook", () => {
     await cap.pushTextEvent({ sessionID: "s9", text: "the plan is solid and the tests pass" });
     await new Promise((r) => setTimeout(r, 20));
     expect(cap.sessionApi.interrupt).toHaveLength(1); // the healthy text: nothing
+    await cleanup?.();
+  });
+
+  it("the delegation nudge: the subagent description enriched once, the inline scan promoted at 2", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const subagent = cap.updated.find((u) => u.id === "subagent");
+    expect(subagent?.description).toContain("guardtrail delegation guidance"); // the suffix rides
+    expect(subagent?.description).toContain("read-only investigator");
+    // the recurrence: the same scan head twice = one promotion
+    const ok = (command: string) => ({
+      tool: "shell",
+      input: { command },
+      sessionID: "s1",
+      agent: "build",
+      status: "success",
+      result: { output: "x", metadata: {} },
+    });
+    cap.after?.(ok("rg pattern src") as never);
+    cap.after?.(ok("rg pattern src") as never);
+    const jsonl = readFileSync(join(dir, "promotions.jsonl"), "utf8");
+    expect(jsonl).toContain("shell|rg pattern|inline-scan"); // the head = 2 tokens: the recurrence is per-pattern
     await cleanup?.();
   });
 
