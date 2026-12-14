@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The publish step no longer swallows npm's error: auth/permission refusals
   fail at once with npm's message.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-14
 
 First published version (the v0.1.0 and v0.2.0 tags of 2026-12-01 never
 reached npm; v0.2.0 is re-tagged on the release commit).
