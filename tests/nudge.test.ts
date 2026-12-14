@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  DELEGATION_MARKER,
-  DELEGATION_SUFFIX,
-  appendDelegationSuffix,
-  INLINE_SCAN_HEADS,
-  isInlineScan,
-} from "../src/lib/nudge.js";
+import { DELEGATION_MARKER, appendDelegationSuffix, isInlineScan } from "../src/lib/nudge.js";
 
 describe("appendDelegationSuffix (the tool-description enrichment)", () => {
   it("appends once, then is idempotent", () => {
     const bare = "Spawn a subagent: inspect or edit code outside this session.";
     const once = appendDelegationSuffix(bare);
     expect(once).toContain(DELEGATION_MARKER);
-    expect(appendDelegationSuffix(once!)).toBeUndefined(); // the marker = the idempotence key
+    expect(appendDelegationSuffix(once ?? "")).toBeUndefined(); // the marker = the idempotence key
   });
   it("carries the investigate and the surgical-edit guidance", () => {
     const once = appendDelegationSuffix("Spawn a subagent.");
@@ -27,14 +21,14 @@ describe("appendDelegationSuffix (the tool-description enrichment)", () => {
 
 describe("isInlineScan (the recurrence detector)", () => {
   it("matches the scan heads", () => {
-    for (const head of [
+    for (const cmd of [
       "rg x src",
       "grep -rn x src",
       "find . -name x",
       "ag pattern",
       "ack pattern",
     ]) {
-      expect(INLINE_SCAN_HEADS.some((h) => isInlineScan(`${h} ...`))).toBe(true);
+      expect(isInlineScan(`${cmd} ...`)).toBe(true);
     }
   });
   it("does not match the non-scan commands", () => {
