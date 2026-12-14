@@ -133,3 +133,13 @@ warning is written to plugin.log (`rules file invalid: ...`).
    blocked by hang-mysql, OpenCode's parser drops the `<` redirect: report it;
    the fix is a pack change, not a doc change. `mysql db` bare -> blocked by
    hang-mysql (the REPL).
+
+## Local dev loop
+
+- The host config plugin pin = the local path (this repo): OpenCode loads THIS
+  `dist/`, never npm. `pnpm dev` = the full local loop in one command (biome,
+  both typechecks, vitest, build, smoke-dist) = a usable dist, zero push.
+- The reload = the session restart. The hot-reload watcher exists but is not
+  relied on (a cooldown can eat a touch).
+- The GitHub push = for the PR/merge only. The CI tests = the safety net, not
+  the dev path.
