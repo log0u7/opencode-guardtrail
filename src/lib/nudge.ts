@@ -17,8 +17,8 @@ export const DELEGATION_SUFFIX =
   "path and confirm the issue is real.";
 
 /** Append the delegation suffix unless the description already carries the
- * marker. Returns undefined when the suffix is already present, so the caller
- * can tell "nothing to do" from "wrote an empty string". */
+ * marker. Returns undefined when the suffix is already present (nothing to
+ * append), a non-empty string otherwise. */
 export function appendDelegationSuffix(description: string | undefined): string | undefined {
   if (typeof description !== "string") return undefined;
   if (description.includes(DELEGATION_MARKER)) return undefined;
