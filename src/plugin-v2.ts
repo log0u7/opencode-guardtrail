@@ -9,6 +9,7 @@ import { createRuleset, type Ruleset } from "./lib/ruleset.js";
 import { record, listPromotions, openStore, type StoreDb } from "./lib/store.js";
 import { decide, ruleMessage, RULE_MESSAGE_RE, splitCommand, STRENGTH } from "./lib/rules.js";
 import { createDegenerationGuard } from "./lib/degeneration.js";
+import { appendDelegationSuffix, isInlineScan } from "./lib/nudge.js";
 import { hardenEnv } from "./lib/env.js";
 import { DEFAULT_PACKS, defaultDataDir, defaultRulesFile, parseOptions } from "./options.js";
 import { pluginWarn } from "./lib/plugin-log.js";
@@ -97,6 +98,11 @@ export const GuardtrailV2 = Plugin.define({
         cls = RULE_MESSAGE_RE.test(i.error.message) ? null : "error";
       } else if (input.background !== true && i.result.metadata?.status === "running") {
         cls = "backgrounded";
+      } else if (isInlineScan(command)) {
+        // A successful inline scan is not a failure - it is the delegation
+        // nudge recurrence: the same head twice = a promotion candidate for
+        // the review (rule or noise, the operator decides).
+        cls = "inline-scan";
       }
       if (cls === null) return;
       recordFailure({
@@ -182,6 +188,16 @@ export const GuardtrailV2 = Plugin.define({
 
     // ---- Tools --------------------------------------------------------------
     const tools = await ctx.tool.transform((editor) => {
+      // The delegation nudge rides the subagent tool description (the model
+      // reads it on every call): the idempotence marker keeps a re-transform
+      // from appending twice. The V1 name `task` and the V2 `subagent` are
+      // both candidates (the host renames drift).
+      for (const id of ["subagent", "task"]) {
+        editor.update(id, (tool) => {
+          const next = appendDelegationSuffix(tool.description);
+          if (next !== undefined) tool.description = next;
+        });
+      }
       editor.add({
         name: "guardtrail_status",
         description:
