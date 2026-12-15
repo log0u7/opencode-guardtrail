@@ -3,6 +3,7 @@ import {
   rmSync,
   writeFileSync,
   existsSync,
+  mkdirSync,
   readFileSync,
   unlinkSync,
   utimesSync,
@@ -460,6 +461,36 @@ describe("ruleset caching", () => {
     unlinkSync(file);
     expect(rs.current()).toHaveLength(0);
     expect(rs.status().error).toBeNull();
+  });
+  it("a pack with one invalid rule degrades: the good rules load, the bad is skipped with an error", () => {
+    // The ricinus incident (2026-12-14): an operator edit (effect allow) died
+    // the WHOLE plugin at load - a guard must degrade, never vanish.
+    const packDir = join(dir, "packs");
+    mkdirSync(packDir, { recursive: true });
+    writeFileSync(
+      join(packDir, "tty-hang.json"),
+      JSON.stringify({
+        v: 1,
+        pack: "tty-hang",
+        rules: [
+          { id: "good-deny", resource: "vim *", effect: "deny", reason: "r" },
+          { id: "bad-effect", resource: "sudo *", effect: "allow", reason: "r" },
+        ],
+      }),
+    );
+    const warns: string[] = [];
+    const rs = createRuleset({
+      packs: ["tty-hang"],
+      rulesFile: join(dir, "none.json"),
+      inline: [],
+      packDir,
+      onInvalid: (m) => warns.push(m),
+    });
+    const rules = rs.current();
+    expect(rules.map((r) => r.id)).toContain("good-deny"); // the pack survives
+    expect(rules.map((r) => r.id)).not.toContain("bad-effect"); // the bad rule skipped
+    expect(rs.status().error).toContain("bad-effect"); // the error is visible
+    expect(warns).toHaveLength(1); // the operator is warned
   });
   it("a deleted invalid user file clears its error", () => {
     const file = join(dir, "u.json");
