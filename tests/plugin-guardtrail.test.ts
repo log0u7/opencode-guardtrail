@@ -20,6 +20,7 @@ type Hook = { dispose: () => Promise<void> };
 type ShellHook = (input: { env: Record<string, string | undefined> }) => void;
 type PermHook = (event: Record<string, unknown>) => void;
 type AfterHook = (input: Record<string, unknown>) => void;
+type BeforeHook = (input: Record<string, unknown>) => void;
 type PermEvent = {
   sessionID: string;
   agent?: string;
@@ -32,6 +33,7 @@ type Captured = {
   shell?: ShellHook;
   perm?: PermHook;
   after?: AfterHook;
+  before?: BeforeHook;
   context?: (input: { agent?: string; system: Array<{ type: string; text: string }> }) => void;
   eventSubscribe?: { types?: readonly string[]; signal?: AbortSignal };
   updated: Array<{ id: string; description: string }>;
@@ -63,6 +65,10 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
     },
     evaluate: (cb) => {
       cap.perm = cb as unknown as PermHook;
+      return { dispose: async () => {} };
+    },
+    "execute.before": (cb) => {
+      cap.before = cb as unknown as BeforeHook;
       return { dispose: async () => {} };
     },
     "execute.after": (cb) => {
@@ -172,6 +178,50 @@ function fakeCtx(): { ctx: { options: Record<string, unknown> }; cap: Captured }
   };
   return { ctx: ctx as { options: Record<string, unknown> }, cap };
 }
+
+describe("guardtrail relance-doublon hook", () => {
+  const call = (
+    cap: { before?: BeforeHook },
+    tool: string,
+    sessionID: string,
+    input: Record<string, unknown>,
+  ) => cap.before?.({ tool, sessionID, agent: "orq", id: "c1", messageID: "m1", input });
+
+  it("blocks the identical mesh_send within the window and names the escape", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const send = (subject: string) =>
+      call(cap, "mesh_send", "s1", { to: "sysops-ricinus", subject, body: "b" });
+    expect(() => send("status: deploy")).not.toThrow();
+    expect(() => send("status: deploy")).toThrow(/guardtrail \(relance-doublon\)/);
+    expect(() => send("status: deploy")).toThrow(/new subject/);
+    expect(() => send("status: other")).not.toThrow();
+    await cleanup?.();
+  });
+
+  it("keys mesh_ask on the body and ignores the other tools", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const ask = (body: string) => call(cap, "mesh_ask", "s1", { to: "a", body });
+    expect(() => ask("the question?")).not.toThrow();
+    expect(() => ask("the question?")).toThrow(/relance-doublon/);
+    expect(() => ask("the other question?")).not.toThrow();
+    expect(() => call(cap, "shell", "s1", { command: "ls" })).not.toThrow();
+    expect(() => call(cap, "mesh_send", "s1", { to: "a" })).not.toThrow(); // no subject = untouched
+    await cleanup?.();
+  });
+
+  it("the dedupe is per session", async () => {
+    const { ctx, cap } = fakeCtx();
+    const cleanup = await GuardtrailV2.setup(ctx as never);
+    const send = (sessionID: string) =>
+      call(cap, "mesh_send", sessionID, { to: "a", subject: "s", body: "b" });
+    expect(() => send("s1")).not.toThrow();
+    expect(() => send("s2")).not.toThrow();
+    expect(() => send("s1")).toThrow(/relance-doublon/);
+    await cleanup?.();
+  });
+});
 
 describe("guardtrail L2 evaluate hook", () => {
   it("opencode service restart -> deny with the guardtrail message", async () => {
