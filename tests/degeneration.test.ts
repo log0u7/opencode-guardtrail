@@ -22,6 +22,17 @@ describe("isDegeneration (the repetition-loop check)", () => {
     expect(isDegeneration("a a a a a a")).toBe(false); // 1-char words never count
     expect(isDegeneration("is is is is is is")).toBe(true); // 2-char words do
   });
+  it("catches the punctuation loops the letter check missed (the ricinus misses 18-12)", () => {
+    expect(isDegeneration("--------")).toBe(false); // a short separator stays legit
+    expect(isDegeneration("--------------------")).toBe(true); // a 20-dash run = the loop
+    expect(isDegeneration("===================")).toBe(true); // the 19-char = run
+    expect(isDegeneration("le ==== le =================== le ==")).toBe(true); // the mixed loop
+  });
+  it("catches the identical-line repetition (the separator-line loop)", () => {
+    expect(isDegeneration("--------\n--------\n--------")).toBe(true); // 3 identical lines
+    expect(isDegeneration("--------\n--------")).toBe(false); // 2 = under
+    expect(isDegeneration("| a | b |\n| c | d |\n| e | f |")).toBe(false); // distinct rows = a real table
+  });
   it("handles the empty and the short", () => {
     expect(isDegeneration("")).toBe(false);
     expect(isDegeneration("the")).toBe(false);

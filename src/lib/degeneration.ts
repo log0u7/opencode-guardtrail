@@ -7,6 +7,12 @@
 export const REPETITION_MIN_WORD = 2;
 /** The threshold: >= this many consecutive repeats of one word = a loop. */
 export const REPETITION_MAX_RUN = 6;
+/** The punctuation-run threshold: >= this many identical non-word chars in a
+ * row = a loop. A markdown hr (3-10 dashes) stays under it. */
+export const PUNCTUATION_RUN_MAX = 15;
+/** The identical-line threshold: >= this many identical non-blank lines in a
+ * row = a loop (the separator-line class). */
+export const LINE_REPEAT_MAX = 3;
 export const MAX_REMEDIATIONS = 2;
 
 export const REMEDIATION_PROMPT =
@@ -18,12 +24,30 @@ const FENCE = /```[\s\S]*?(?:```|$)/g;
 /** True when the text repeats one word to the threshold outside code fences. */
 export function isDegeneration(text: string): boolean {
   const prose = text.replace(FENCE, " ");
-  const run = new RegExp(
+  const wordRun = new RegExp(
     `(^|[^\\p{L}\\p{N}])(\\p{L}{${REPETITION_MIN_WORD},})` +
       `(?:[^\\p{L}\\p{N}]+\\2){${REPETITION_MAX_RUN - 1},}(?![\\p{L}\\p{N}])`,
     "diu",
   );
-  return run.test(prose);
+  if (wordRun.test(prose)) return true;
+  // The punctuation run: one non-word char (dash, equals, asterisk...) >= the
+  // threshold in a row - the "--------" / "============" class the word check
+  // cannot see.
+  const punctRun = new RegExp(`(^|\\s)([^\\p{L}\\p{N}\\s])\\2{${PUNCTUATION_RUN_MAX - 1},}`, "du");
+  if (punctRun.test(prose)) return true;
+  // The identical-line loop: the same non-blank line >= the threshold in a
+  // row - the separator-line class ("--------\\n--------\\n...").
+  const lines = prose.split("\n").map((l) => l.trim());
+  let run = 1;
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i] !== "" && lines[i] === lines[i - 1]) {
+      run++;
+      if (run >= LINE_REPEAT_MAX) return true;
+    } else {
+      run = 1;
+    }
+  }
+  return false;
 }
 
 export interface DegenerationSessionApi {
