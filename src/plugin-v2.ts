@@ -11,6 +11,7 @@ import { decide, ruleMessage, RULE_MESSAGE_RE, splitCommand, STRENGTH } from "./
 import { createDegenerationGuard } from "./lib/degeneration.js";
 import { appendDelegationSuffix, isInlineScan } from "./lib/nudge.js";
 import { hardenEnv } from "./lib/env.js";
+import { relanceHit, relanceKey, recordRelance, type RelanceState } from "./lib/relance.js";
 import { DEFAULT_PACKS, defaultDataDir, defaultRulesFile, parseOptions } from "./options.js";
 import { pluginWarn } from "./lib/plugin-log.js";
 import { GuardtrailRpc } from "./rpc.js";
@@ -83,6 +84,48 @@ export const GuardtrailV2 = Plugin.define({
         ts: Date.now(),
         sample: event.resources.join(" && "),
       });
+    });
+
+    // ---- L3: the relance-doublon guard (mesh sends) --------------------------
+    // The same (recipient, subject) twice within the window is the duplicate
+    // follow-up the "state before relay" rule exists for. In-memory, per
+    // session; the deny message names the escape (a new subject). The block
+    // matches RULE_MESSAGE_RE so the after-hook does not re-record it, and the
+    // recurrence feeds the promotion ledger like a rule denial.
+    const relanceBySession = new Map<string, RelanceState>();
+    await ctx.tool.hook("execute.before", (i) => {
+      if (i.tool !== "mesh_send" && i.tool !== "mesh_ask") return;
+      const input = i.input as { to?: unknown; subject?: unknown; body?: unknown };
+      const to = typeof input.to === "string" ? input.to : "";
+      const text =
+        i.tool === "mesh_send" && typeof input.subject === "string"
+          ? input.subject
+          : typeof input.body === "string"
+            ? input.body
+            : "";
+      if (to === "" || text === "") return;
+      const key = relanceKey(to, text);
+      let state = relanceBySession.get(i.sessionID);
+      state ??= new Map();
+      relanceBySession.set(i.sessionID, state);
+      const now = Date.now();
+      const hit = relanceHit(state, key, now);
+      if (hit !== null) {
+        const minutes = Math.max(1, Math.round((now - hit) / 60_000));
+        recordFailure({
+          signature: `${i.tool}|denied:relance-doublon`,
+          sessionID: i.sessionID,
+          agent: String(i.agent ?? ""),
+          ts: now,
+          sample: `${to}: ${text.slice(0, 120)}`,
+        });
+        throw new Error(
+          `guardtrail (relance-doublon): the same (to=${to}, ${
+            i.tool === "mesh_send" ? "subject" : "body"
+          }) left ${minutes} min ago - check the board/inbox/state first; a deliberate relance = a new subject`,
+        );
+      }
+      recordRelance(state, key, now);
     });
 
     // ---- Detection: non-rule failures worth promoting ----------------------
