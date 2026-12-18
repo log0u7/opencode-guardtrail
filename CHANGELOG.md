@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-18
+
+### Added
+
+- The local dev loop (#35).
+- Nudge: the delegation guidance rides the subagent tool description (#36).
+
+### Fixed
+
+- Degeneration: the punctuation runs and the identical lines were invisible -
+  the loops wrote `--------` / `============` and the mixed `le ==== le ===`
+  forms undetected. Three classes now: the word run (6x), the punctuation run
+  (15x, a markdown hr stays under), the identical-line repetition (3x) (#38).
+- Ruleset: a pack with an invalid rule degrades instead of dying (#37).
+
 ## [0.2.1] - 2026-12-14
 
 ### Fixed
