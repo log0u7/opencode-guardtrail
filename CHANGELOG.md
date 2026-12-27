@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-27
+
+### Added
+
+- Relance-doublon guard: the same `mesh_send` (recipient, subject) or
+  `mesh_ask` (recipient, body) twice within 15 min in one session is blocked
+  with an actionable message (check the board/inbox first; a deliberate
+  relance = a new subject). The block feeds the promotion ledger (#40).
+
 ## [0.3.0] - 2026-12-18
 
 ### Added
